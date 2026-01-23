@@ -1,0 +1,11 @@
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  status: 'active' | 'inactive';
+  createdAt: string;
+}
+
+export type CustomerInput = Omit<Customer, 'id' | 'createdAt'>;
