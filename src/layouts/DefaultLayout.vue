@@ -104,7 +104,8 @@ import {
     Flower,
     Package,
     ShoppingBag,
-    Users
+    Users,
+    Tag
 } from 'lucide-vue-next'
 
 const isSidebarOpen = ref(false)
@@ -116,6 +117,7 @@ const navItems = [
   { name: 'Products', path: '/products', icon: Package },
   { name: 'Orders', path: '/orders', icon: ShoppingBag },
   { name: 'Customers', path: '/customers', icon: Users },
+  { name: 'Promos', path: '/promos', icon: Tag },
 ]
 
 const currentRouteName = computed(() => {

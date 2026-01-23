@@ -23,6 +23,31 @@ const router = createRouter({
           name: 'customer-detail',
           component: () => import('../views/CustomerDetailView.vue'),
         },
+        {
+          path: '/inventory',
+          name: 'inventory',
+          component: () => import('../views/InventoryView.vue'),
+        },
+        {
+          path: '/products',
+          name: 'products',
+          component: () => import('../views/ProductListView.vue'),
+        },
+        {
+          path: '/products/create',
+          name: 'product-create',
+          component: () => import('../views/ProductFormView.vue'),
+        },
+        {
+          path: '/products/:id',
+          name: 'product-detail',
+          component: () => import('../views/ProductDetailView.vue'),
+        },
+        {
+          path: '/promos',
+          name: 'promos',
+          component: () => import('../views/PromoListView.vue'),
+        },
       ],
     },
     {

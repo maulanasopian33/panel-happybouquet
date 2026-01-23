@@ -44,4 +44,29 @@ LATEST UPDATES - 23 Januari 2026
      - Added Glassmorphism effect to the main Header in DefaultLayout
      - Ensured consistent "Rose" theme application across Login, Dashboard, and Customer pages
 
-Timestamp: 2026-01-23 15:00:00
+   - Added Product & Inventory Management:
+     - Separated "Inventory" (Raw Materials) from "Products" (Finished Goods)
+     - Implemented `InventoryView` for tracking flowers, wrapping, tools, etc.
+     - Implemented `ProductListView` for viewing finished bouquets/sets
+     - Created **Product Pricing Calculator** (`ProductFormView`):
+       - Multi-step form: Basic Info -> Recipe Builder -> Pricing
+       - Real-time HPP Calculation (Material Cost + Labor)
+       - Profit Margin estimation
+
+4. GLOBAL PROMO & PRODUCT DETAIL IMPLEMENTATION
+   - Implemented Global Promo Management (`/promos`):
+     - Created `PromoListView` to manage Vouchers/Discounts
+     - Created `PromoModal` for creating/editing promos (Percentage/Fixed, Dates, Min Order)
+     - Created `usePromo` composable with local persistence
+   - Implemented Product Detail View (`/products/:id`):
+     - Detailed HPP Breakdown (Raw Materials + Labor)
+     - Visual Pricing & Margin indicators
+     - **Profit Simulator**:
+       - Ability to simulate applying a Global Promo
+       - Real-time calculation of Net Price, Net Profit, and Net Margin
+   - Enhanced Navigation:
+     - Added "Promos" to Sidebar
+     - Linked Product List to Product Detail View
+     - Enhanced `ProductFormView` with **Edit Mode** and integrated **Profit Simulator**.
+
+Timestamp: 2026-01-23 15:45:00
