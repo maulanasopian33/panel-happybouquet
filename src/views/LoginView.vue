@@ -100,6 +100,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Flower, Mail, Lock, LogIn, Loader2 } from 'lucide-vue-next'
+import { authService } from '../services/authService'
 
 const email = ref('')
 const password = ref('')
@@ -108,10 +109,20 @@ const router = useRouter()
 
 const handleLogin = async () => {
     isLoading.value = true
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    console.log('Logged in:', email.value)
-    isLoading.value = false
-    router.push('/')
+    try {
+        await authService.login({
+            email: email.value,
+            password: password.value
+        })
+        // You might want to store the token here if the API returns one
+        // e.g. localStorage.setItem('token', response.token)
+        console.log('Logged in:', email.value)
+        router.push('/')
+    } catch (error) {
+        console.error('Login failed:', error)
+        alert('Login failed. Please check your credentials.')
+    } finally {
+        isLoading.value = false
+    }
 }
 </script>

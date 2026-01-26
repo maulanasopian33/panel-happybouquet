@@ -48,7 +48,17 @@ const router = createRouter({
           name: 'promos',
           component: () => import('../views/PromoListView.vue'),
         },
+        {
+          path: '/users',
+          name: 'users',
+          component: () => import('../views/UserView.vue'),
+        },
       ],
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: () => import('../views/RegisterView.vue'),
     },
     {
       path: '/login',

@@ -70,3 +70,15 @@ LATEST UPDATES - 23 Januari 2026
      - Enhanced `ProductFormView` with **Edit Mode** and integrated **Profit Simulator**.
 
 Timestamp: 2026-01-23 15:45:00
+
+5. PRODUCT MANAGEMENT DASHBOARD CONSOLIDATION
+   - Refactored `ProductDetailView` into a unified management dashboard
+   - Implemented Tabbed Interface:
+     - Overview: Profit Simulator, HPP Summary, Stats
+     - Recipe: Inline add/remove materials, Real-time cost calculation
+     - Settings: Edit Basic Info, Pricing, Labor Cost
+   - Integrated logic from `ProductFormView` directly into Detail View for seamless editing
+   - Enhanced UI with "Rose" theme, responsive grid, and interactive elements
+   - Added persistent "Save" functionality to update product data
+
+Timestamp: 2026-01-23 16:15:00
