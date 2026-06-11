@@ -47,10 +47,12 @@ export const authService = {
         })
 
         if (!response.ok) {
-            throw new Error('Login failed')
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.message || 'Login failed')
         }
 
-        return await response.json()
+        const resData = await response.json();
+        return resData.data; // { token, user }
     } catch (error) {
         console.error('Login error:', error)
         throw error

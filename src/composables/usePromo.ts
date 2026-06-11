@@ -1,109 +1,91 @@
 import { ref, computed } from 'vue';
 import type { Promo, PromoInput } from '@/types/promo';
 
-const STORAGE_KEY = 'happy_bouquet_promos';
-
-// Mock Data
-const mockPromos: Promo[] = [
-    {
-        id: 'PRM-001',
-        name: 'Grand Opening Sale',
-        code: 'OPENING10',
-        type: 'percentage',
-        value: 10,
-        startDate: new Date().toISOString(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // +7 days
-        status: 'active',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-    },
-    {
-        id: 'PRM-002',
-        name: 'Valentine Early Bird',
-        code: 'VALENTINE50K',
-        type: 'fixed_amount',
-        value: 50000,
-        minOrderAmount: 300000,
-        startDate: new Date().toISOString(),
-        endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        status: 'active',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-    }
-];
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 export function usePromo() {
     const promos = ref<Promo[]>([]);
     const loading = ref(false);
 
-    const fetchPromos = async () => {
-        loading.value = true;
-        // Simulate API delay
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-            promos.value = JSON.parse(stored);
-        } else {
-            promos.value = [...mockPromos];
-            saveToStorage();
-        }
-        loading.value = false;
+    const getHeaders = () => {
+        const token = localStorage.getItem('token');
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json'
+        };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        return headers;
     };
 
-    const saveToStorage = () => {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(promos.value));
+    const fetchPromos = async () => {
+        loading.value = true;
+        try {
+            const response = await fetch(`${API_URL}/promos`, {
+                headers: getHeaders()
+            });
+            const data = await response.json();
+            if (data.status) {
+                promos.value = data.data;
+            }
+        } catch (error) {
+            console.error('Failed fetching promos', error);
+        } finally {
+            loading.value = false;
+        }
     };
 
     const addPromo = async (input: PromoInput) => {
         loading.value = true;
-        await new Promise(resolve => setTimeout(resolve, 600));
-
-        const newPromo: Promo = {
-            ...input,
-            id: `PRM-${Math.floor(Math.random() * 10000)}`,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        };
-
-        promos.value.unshift(newPromo);
-        saveToStorage();
-        loading.value = false;
-        return newPromo;
+        try {
+            const response = await fetch(`${API_URL}/promos`, {
+                method: 'POST',
+                headers: getHeaders(),
+                body: JSON.stringify(input)
+            });
+            const data = await response.json();
+            if (!data.status) throw new Error(data.message);
+            
+            await fetchPromos();
+            return data.data;
+        } catch (error) {
+            console.error('Failed creating promo', error);
+            throw error;
+        } finally {
+            loading.value = false;
+        }
     };
 
     const updatePromo = async (id: string, updates: Partial<PromoInput>) => {
         loading.value = true;
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        const index = promos.value.findIndex(p => p.id === id);
-        if (index !== -1) {
-            const existing = promos.value[index];
-            const updatedPromo: Promo = {
-                id: existing.id,
-                name: updates.name ?? existing.name,
-                code: updates.code ?? existing.code,
-                type: updates.type ?? existing.type,
-                value: updates.value ?? existing.value,
-                minOrderAmount: updates.minOrderAmount ?? existing.minOrderAmount,
-                startDate: updates.startDate ?? existing.startDate,
-                endDate: updates.endDate ?? existing.endDate,
-                status: updates.status ?? existing.status,
-                createdAt: existing.createdAt,
-                updatedAt: new Date().toISOString()
-            };
-            promos.value[index] = updatedPromo;
-            saveToStorage();
+        try {
+            const response = await fetch(`${API_URL}/promos/${id}`, {
+                method: 'PUT',
+                headers: getHeaders(),
+                body: JSON.stringify(updates)
+            });
+            const data = await response.json();
+            if (!data.status) throw new Error(data.message);
+            
+            await fetchPromos();
+        } catch (error) {
+            console.error('Failed updating promo', error);
+        } finally {
+            loading.value = false;
         }
-        loading.value = false;
     };
 
     const deletePromo = async (id: string) => {
         loading.value = true;
-        await new Promise(resolve => setTimeout(resolve, 500));
-        promos.value = promos.value.filter(p => p.id !== id);
-        saveToStorage();
-        loading.value = false;
+        try {
+            await fetch(`${API_URL}/promos/${id}`, {
+                method: 'DELETE',
+                headers: getHeaders()
+            });
+            await fetchPromos();
+        } catch (error) {
+            console.error('Failed deleting promo', error);
+        } finally {
+            loading.value = false;
+        }
     };
 
     const activePromos = computed(() => {

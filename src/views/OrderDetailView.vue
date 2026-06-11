@@ -1,0 +1,433 @@
+<template>
+  <div class="space-y-6 animate-fade-in pb-20">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <button @click="router.back()" class="p-2 hover:bg-gray-100 rounded-full transition-colors print:hidden">
+          <ArrowLeft class="w-5 h-5 text-gray-500" />
+        </button>
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 print:hidden">Order Details</h1>
+          <p v-if="order" class="text-sm text-gray-500 mt-1 print:hidden">{{ order.order_code }}</p>
+        </div>
+      </div>
+      <div v-if="order" class="flex items-center space-x-3 print:hidden">
+         <button @click="printInvoice" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-bold shadow-md hover:bg-slate-800 transition-colors flex items-center">
+            <Printer class="w-4 h-4 mr-2" /> Print Invoice
+         </button>
+         <select v-model="order.status" @change="handleUpdateStatus($event)" :disabled="actionLoading" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider outline-none cursor-pointer" :class="statusColors[order.status] || 'bg-gray-100 text-gray-600'">
+            <option value="pending">PENDING</option>
+            <option value="confirmed">CONFIRMED</option>
+            <option value="in_production">IN PRODUCTION</option>
+            <option value="completed">COMPLETED</option>
+            <option value="cancelled">CANCELLED</option>
+         </select>
+         <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider" :class="order.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'">
+            {{ order.payment_status }}
+         </span>
+      </div>
+    </div>
+
+    <!-- Printable Thermal Invoice (Hidden on screen) -->
+    <div v-if="order" class="hidden print:block w-full max-w-xs mx-auto text-black font-mono text-xs">
+       <div class="text-center mb-4 border-b border-black pb-2">
+          <h2 class="text-lg font-bold">Happy Bouquet</h2>
+          <p>Jl. Bunga Melati No. 12</p>
+          <p>0812-3456-7890</p>
+       </div>
+       <div class="mb-4 space-y-1 border-b border-black pb-2">
+          <p>Order ID: {{ order.order_code }}</p>
+          <p>Date: {{ new Date(order.createdAt).toLocaleDateString() }}</p>
+          <p>Customer: {{ order.customer?.name || 'Walk-in' }}</p>
+          <p>Status: {{ order.payment_status.toUpperCase() }}</p>
+       </div>
+       <table class="w-full mb-4">
+          <thead>
+             <tr class="border-b border-black text-left">
+                <th class="py-1">Item</th>
+                <th class="py-1 text-right">Qty</th>
+                <th class="py-1 text-right">Price</th>
+             </tr>
+          </thead>
+          <tbody>
+             <tr>
+                <td class="py-2">{{ order.product?.name || 'Custom Bouquet' }}</td>
+                <td class="py-2 text-right">{{ order.quantity }}</td>
+                <td class="py-2 text-right">{{ parseInt(order.total_price).toLocaleString() }}</td>
+             </tr>
+          </tbody>
+       </table>
+       <div class="border-t border-black pt-2 mb-4">
+          <div class="flex justify-between font-bold text-sm">
+             <span>TOTAL</span>
+             <span>Rp {{ parseInt(order.total_price).toLocaleString() }}</span>
+          </div>
+       </div>
+       <div class="text-center font-bold">
+          <p>Thank you for choosing us!</p>
+          <p class="text-[10px] lowercase mt-1 text-gray-600">happybouquet.id</p>
+       </div>
+    </div>
+
+    <div v-if="loading && !order" class="flex flex-col items-center justify-center py-20 print:hidden">
+      <Loader2 class="w-10 h-10 text-rose-500 animate-spin mb-4" />
+      <p class="text-gray-500">Fetching order data...</p>
+    </div>
+
+    <div v-else-if="order" class="grid grid-cols-1 lg:grid-cols-3 gap-8 print:hidden">
+      <!-- Main Info -->
+      <div class="lg:col-span-2 space-y-6">
+        <!-- Order Summary Card -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+           <h3 class="font-bold text-gray-900 mb-6 flex items-center">
+             <ShoppingBag class="w-5 h-5 mr-2 text-rose-500" /> Item Summary
+           </h3>
+           <div class="flex items-start space-x-4">
+              <div class="w-24 h-24 bg-gray-100 rounded-xl flex items-center justify-center overflow-hidden">
+                <Image class="w-8 h-8 text-gray-300" />
+              </div>
+              <div class="flex-1">
+                <div class="flex justify-between">
+                   <h4 class="text-lg font-bold text-gray-900">Product #{{ order.product_id }}</h4>
+                   <p class="font-bold text-gray-900">Rp {{ parseInt(order.total_price).toLocaleString() }}</p>
+                </div>
+                <p class="text-gray-500 text-sm mt-1">Quantity: {{ order.quantity }} units</p>
+                <div class="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Customer Notes</p>
+                   <p class="text-sm text-gray-700 italic">{{ order.notes || 'No notes provided' }}</p>
+                </div>
+              </div>
+           </div>
+        </div>
+
+        <!-- Financial Breakdown (Dynamic Profit) -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm overflow-hidden relative">
+           <div v-if="order.payment_status !== 'paid'" class="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex flex-col items-center justify-center p-6 text-center">
+              <Lock class="w-10 h-10 text-gray-400 mb-2" />
+              <h4 class="font-bold text-gray-900">Profit Breakdown Locked</h4>
+              <p class="text-sm text-gray-500 max-w-xs mt-1">Financial calculations are snapshot and calculated after payment is confirmed.</p>
+           </div>
+           
+           <h3 class="font-bold text-gray-900 mb-6 flex items-center justify-between">
+             <div class="flex items-center">
+               <TrendingUp class="w-5 h-5 mr-2 text-emerald-500" /> Profit Analysis
+             </div>
+             <button @click="refreshProfit" class="text-xs font-medium text-rose-600 hover:text-rose-700">Refresh Data</button>
+           </h3>
+
+           <div v-if="profitData" class="space-y-4">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 text-center">
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Revenue</p>
+                   <p class="font-bold text-gray-900">Rp {{ (profitData.revenue || 0).toLocaleString() }}</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 text-center">
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">COGS</p>
+                   <p class="font-bold text-gray-900">Rp {{ (profitData.cogs || 0).toLocaleString() }}</p>
+                </div>
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 text-center">
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Labor</p>
+                   <p class="font-bold text-gray-900">Rp {{ (profitData.labor_cost || 0).toLocaleString() }}</p>
+                </div>
+                <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 text-center">
+                   <p class="text-xs font-bold text-emerald-600 uppercase mb-1">Net Profit</p>
+                   <p class="font-black text-emerald-700">Rp {{ (profitData.net_profit || 0).toLocaleString() }}</p>
+                </div>
+              </div>
+
+              <!-- Margin Visual -->
+              <div class="mt-6">
+                <div class="flex justify-between text-xs font-bold mb-2">
+                   <span class="text-gray-500">PROFIT MARGIN</span>
+                   <span class="text-emerald-600">{{ (((profitData.net_profit || 0) / (profitData.revenue || 1)) * 100).toFixed(1) }}%</span>
+                </div>
+                <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                   <div class="h-full bg-emerald-500 rounded-full" :style="{ width: `${((profitData.net_profit || 0) / (profitData.revenue || 1)) * 100}%` }"></div>
+                </div>
+              </div>
+           </div>
+           <div v-else-if="order.payment_status === 'paid'" class="flex justify-center py-10">
+              <Loader2 class="w-8 h-8 text-rose-500 animate-spin" />
+           </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Actions -->
+      <div class="space-y-6">
+        <!-- Actions Card -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
+           <h3 class="font-bold text-gray-900 mb-4 flex items-center">
+             <Zap class="w-5 h-5 mr-2 text-amber-500" /> Actions
+           </h3>
+           
+           <button 
+             v-if="order.payment_status === 'unpaid'"
+             @click="handleConfirmPayment"
+             :disabled="actionLoading"
+             class="w-full py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 shadow-lg shadow-rose-100 transition-all flex items-center justify-center disabled:opacity-50"
+           >
+              <CheckCircle2 class="w-5 h-5 mr-2" /> Confirm Payment
+           </button>
+
+           <button 
+             v-if="order.payment_status === 'paid' && !isWorkerPaid"
+             @click="handlePayWorker"
+             :disabled="actionLoading"
+             class="w-full py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center disabled:opacity-50"
+           >
+              <Users class="w-5 h-5 mr-2" /> Pay Worker Fees
+           </button>
+           
+           <button 
+             v-if="order.payment_status === 'paid' && userRole === 'admin'"
+             @click="isModalOpen = true"
+             :disabled="actionLoading"
+             class="w-full py-3 bg-white border border-gray-200 text-gray-900 rounded-xl font-bold hover:bg-gray-50 transition-all flex items-center justify-center"
+           >
+              <Coins class="w-5 h-5 mr-2 text-rose-500" /> Allocate Profit
+           </button>
+
+           <div v-if="order.payment_status === 'paid' && userRole !== 'admin'" class="p-3 bg-gray-50 border border-gray-100 rounded-xl text-center">
+              <p class="text-xs font-bold text-gray-500">Allocation restricted to Admin</p>
+           </div>
+
+           <div v-if="order.payment_status === 'paid' && isWorkerPaid" class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-center">
+              <p class="text-xs font-bold text-emerald-700 flex items-center justify-center">
+                <Check class="w-4 h-4 mr-1" /> ALL FEES PAID
+              </p>
+           </div>
+        </div>
+
+        <!-- Log Info -->
+        <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100">
+           <h3 class="font-bold text-gray-400 text-xs uppercase tracking-widest mb-4">Metadata</h3>
+           <div class="space-y-3">
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Created At</span>
+                <span class="text-gray-900 font-medium">{{ new Date(order.createdAt).toLocaleString() }}</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Customer ID</span>
+                <span class="text-gray-900 font-medium">#{{ order.customer_id }}</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-500">Last Status Change</span>
+                <span class="text-gray-900 font-medium">{{ new Date(order.updatedAt).toLocaleTimeString() }}</span>
+              </div>
+           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profit Allocation Modal -->
+    <div v-if="isModalOpen" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm" @click.self="isModalOpen = false">
+       <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-scale-in">
+          <div class="p-6 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center">
+             <div>
+                <h2 class="text-xl font-bold text-gray-900">Profit Allocation</h2>
+                <p class="text-sm text-gray-500 mt-0.5">Order {{ order?.order_code }}</p>
+             </div>
+             <button @click="isModalOpen = false" class="p-2 hover:bg-gray-200 rounded-full transition-colors">
+                <X class="w-5 h-5 text-gray-500" />
+             </button>
+          </div>
+          
+          <div class="p-6 bg-emerald-50 flex justify-between items-center">
+             <span class="text-sm font-medium text-emerald-700">Allocatable Net Profit</span>
+             <span class="text-2xl font-black text-emerald-800">Rp {{ (profitData?.net_profit || 0).toLocaleString() }}</span>
+          </div>
+
+          <div class="p-6 space-y-6">
+             <!-- Selection of Fund Accounts would go here -->
+             <p class="text-sm text-gray-500 italic">Distribute profit to business funds (Modal Usaha, Owner Profit, etc.)</p>
+             
+             <div class="space-y-4">
+                <div v-for="(alloc, index) in localAllocations" :key="index" class="flex gap-3 items-end">
+                   <div class="flex-1">
+                      <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Target Fund</label>
+                      <select v-model="alloc.fund_account_id" class="w-full px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-rose-500">
+                         <option :value="0" disabled>Select account...</option>
+                         <option v-for="fund in funds" :key="fund.id" :value="fund.id">{{ fund.name }} (Rp {{ parseInt(fund.balance).toLocaleString() }})</option>
+                      </select>
+                   </div>
+                   <div class="w-40">
+                      <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Amount</label>
+                      <input v-model.number="alloc.amount" type="number" class="w-full px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-rose-500" />
+                   </div>
+                   <button @click="localAllocations.splice(index, 1)" class="p-2.5 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors">
+                      <Trash2 class="w-4 h-4" />
+                   </button>
+                </div>
+                
+                <button @click="localAllocations.push({ fund_account_id: 0, amount: 0 })" class="flex items-center text-sm font-bold text-rose-600 hover:text-rose-700">
+                   <PlusCircle class="w-4 h-4 mr-1" /> Add Allocation
+                </button>
+             </div>
+
+             <div class="pt-4 border-t border-gray-100 flex justify-between items-center">
+                <span class="text-sm font-medium" :class="totalAllocated > (profitData?.net_profit || 0) ? 'text-red-600' : 'text-gray-500'">
+                  Total: Rp {{ totalAllocated.toLocaleString() }}
+                </span>
+                <span v-if="totalAllocated > (profitData?.net_profit || 0)" class="text-xs font-bold text-red-500 uppercase">Excessive Allocation!</span>
+             </div>
+          </div>
+
+          <div class="p-6 bg-gray-50 flex justify-end">
+             <button 
+               @click="handleAllocate"
+               :disabled="actionLoading || totalAllocated === 0 || totalAllocated > (profitData?.net_profit || 0)"
+               class="px-8 py-3 bg-rose-600 text-white rounded-2xl font-bold hover:bg-rose-700 shadow-xl shadow-rose-200 transition-all disabled:opacity-50 disabled:shadow-none"
+             >
+                <span v-if="actionLoading" class="flex items-center"><Loader2 class="w-4 h-4 mr-2 animate-spin" /> Saving...</span>
+                <span v-else>Confirm Allocation</span>
+             </button>
+          </div>
+       </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted, computed, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useFinance } from '@/composables/useFinance';
+import { useOrder } from '@/composables/useOrder';
+import { useToast } from '@/composables/useToast';
+import { 
+  ArrowLeft, ShoppingBag, Loader2, Image, TrendingUp, Lock, Zap, CheckCircle2, Users, Coins, Check, X, Trash2, PlusCircle, Printer
+} from 'lucide-vue-next';
+
+const route = useRoute();
+const router = useRouter();
+const toast = useToast();
+const { getOrderById, updateOrderStatus, confirmPayment, payWorkerFees, calculateProfit, allocateProfit } = useOrder();
+const { funds, fetchFundsSummary } = useFinance();
+
+const orderId = Number(route.params.id);
+const order = ref<any>(null);
+const profitData = ref<any>(null);
+const loading = ref(false);
+const actionLoading = ref(false);
+const isModalOpen = ref(false);
+
+const userRole = computed(() => {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    return user?.role || 'customer';
+  } catch {
+    return 'customer';
+  }
+});
+
+const localAllocations = ref<any[]>([{ fund_account_id: 1, amount: 0 }]); // Default to Modal Usaha
+
+const statusColors: Record<string, string> = {
+    pending: 'bg-amber-100 text-amber-700 border border-amber-200',
+    confirmed: 'bg-blue-100 text-blue-700 border border-blue-200',
+    in_production: 'bg-purple-100 text-purple-700 border border-purple-200',
+    completed: 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+    cancelled: 'bg-red-100 text-red-700 border border-red-200'
+};
+
+const isWorkerPaid = computed(() => {
+   // Assuming we might have OrderCostItems info or we check if status is such
+   // In our API, if confirmPayment is done and worker fees paid, it marks cost items.
+   // For now, let's assume we fetch fresh order and it has status or we check cost items if loaded.
+   return order.value?.status === 'completed'; // Simple placeholder logic
+});
+
+const totalAllocated = computed(() => localAllocations.value.reduce((s, a) => s + (a.amount || 0), 0));
+
+onMounted(async () => {
+  loading.value = true;
+  try {
+     order.value = await getOrderById(orderId);
+     if (order.value?.payment_status === 'paid') {
+        await refreshProfit();
+     }
+     await fetchFundsSummary();
+  } catch (error) {
+     console.error('Failed fetching details', error);
+  } finally {
+     loading.value = false;
+  }
+});
+
+const handleUpdateStatus = async (event: Event) => {
+    const newStatus = (event.target as HTMLSelectElement).value;
+    actionLoading.value = true;
+    try {
+        await updateOrderStatus(orderId, newStatus as any);
+        toast.success(`Order status updated to ${newStatus}`);
+        order.value = await getOrderById(orderId);
+    } catch (err: any) {
+        toast.error(err.message || 'Failed updating status');
+        // Revert to original
+        order.value = await getOrderById(orderId);
+    } finally {
+        actionLoading.value = false;
+    }
+};
+
+const refreshProfit = async () => {
+   try {
+      profitData.value = await calculateProfit(orderId);
+      // Auto fill first allocation with net profit (snake_case from backend)
+      if (localAllocations.value[0].amount === 0) {
+         localAllocations.value[0].amount = profitData.value.net_profit;
+      }
+   } catch (err) {
+      console.error(err);
+   }
+};
+
+const handleConfirmPayment = async () => {
+   if (!confirm('Confirm customer payment? This will update business capital and snapshot production costs.')) return;
+   actionLoading.value = true;
+   try {
+      await confirmPayment(orderId);
+      order.value = await getOrderById(orderId);
+      await refreshProfit();
+      toast.success('Payment confirmed successfully!');
+   } catch (err: any) {
+      toast.error(err.message || 'Failed to confirm payment');
+   } finally {
+      actionLoading.value = false;
+   }
+};
+
+const handlePayWorker = async () => {
+   if (!confirm('Pay worker fees for this order? This will deduct from Worker Fee Fund.')) return;
+   actionLoading.value = true;
+   try {
+      await payWorkerFees(orderId);
+      order.value = await getOrderById(orderId);
+      toast.success('Worker fees paid successfully!');
+   } catch (err: any) {
+      toast.error(err.message || 'Failed to pay worker fees');
+   } finally {
+      actionLoading.value = false;
+   }
+};
+
+const handleAllocate = async () => {
+   const filterAlloc = localAllocations.value.filter(a => a.fund_account_id > 0 && a.amount > 0);
+   if (filterAlloc.length === 0) return;
+   
+   actionLoading.value = true;
+   try {
+      await allocateProfit(orderId, filterAlloc);
+      toast.success('Profit allocated successfully!');
+      isModalOpen.value = false;
+      await fetchFundsSummary();
+   } catch (err: any) {
+      toast.error(err.message || 'Failed to allocate profit');
+   } finally {
+      actionLoading.value = false;
+   }
+};
+
+const printInvoice = () => {
+    window.print();
+};
+</script>

@@ -101,26 +101,28 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Flower, Mail, Lock, LogIn, Loader2 } from 'lucide-vue-next'
 import { authService } from '../services/authService'
+import { useToast } from '@/composables/useToast'
 
 const email = ref('')
 const password = ref('')
 const isLoading = ref(false)
 const router = useRouter()
+const toast = useToast()
 
 const handleLogin = async () => {
     isLoading.value = true
     try {
-        await authService.login({
+        const data = await authService.login({
             email: email.value,
             password: password.value
         })
-        // You might want to store the token here if the API returns one
-        // e.g. localStorage.setItem('token', response.token)
-        console.log('Logged in:', email.value)
+        localStorage.setItem('token', data.token)
+        localStorage.setItem('user', JSON.stringify(data.user))
+        
+        toast.success(`Welcome back, ${data.user.name}!`);
         router.push('/')
-    } catch (error) {
-        console.error('Login failed:', error)
-        alert('Login failed. Please check your credentials.')
+    } catch (err: any) {
+        toast.error(err.message || 'Login failed. Please check your credentials.')
     } finally {
         isLoading.value = false
     }

@@ -1,112 +1,65 @@
 import type { Customer, CustomerInput } from '@/types/customer';
 
-const STORAGE_KEY = 'happy_bouquet_customers';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-const generateId = () => Math.random().toString(36).substr(2, 9);
-
-const INITIAL_DATA: Customer[] = [
-  {
-    id: '1',
-    name: 'Budi Santoso',
-    email: 'budi@example.com',
-    phone: '081234567890',
-    address: 'Jl. Merdeka No. 10, Jakarta',
-    status: 'active',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    name: 'Siti Aminah',
-    email: 'siti@example.com',
-    phone: '089876543210',
-    address: 'Jl. Melati No. 5, Bandung',
-    status: 'active',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '3',
-    name: 'Andi Wijaya',
-    email: 'andi@test.com',
-    phone: '085678912345',
-    address: 'Jl. Pahlawan No. 2, Surabaya',
-    status: 'inactive',
-    createdAt: new Date().toISOString(),
-  },
-];
+const getHeaders = () => {
+  const token = localStorage.getItem('token');
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json'
+  };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+};
 
 export const customerService = {
-  getCustomers(): Promise<Customer[]> {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (!stored) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DATA));
-          resolve(INITIAL_DATA);
-        } else {
-          resolve(JSON.parse(stored));
-        }
-      }, 500); // Simulate network delay
+  async getCustomers(): Promise<Customer[]> {
+    const response = await fetch(`${API_URL}/customers`, {
+      headers: getHeaders()
     });
+    const data = await response.json();
+    if (!data.status) throw new Error(data.message || 'Failed to fetch customers');
+    return data.data;
   },
 
-  getCustomer(id: string): Promise<Customer | undefined> {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const customers = this._loadFromStorage();
-        resolve(customers.find((c) => c.id === id));
-      }, 300);
+  async getCustomer(id: string): Promise<Customer | undefined> {
+    const response = await fetch(`${API_URL}/customers/${id}`, {
+      headers: getHeaders()
     });
+    const data = await response.json();
+    if (!data.status) throw new Error(data.message || 'Failed to fetch customer');
+    return data.data;
   },
 
-  createCustomer(data: CustomerInput): Promise<Customer> {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const customers = this._loadFromStorage();
-        const newCustomer: Customer = {
-          id: generateId(),
-          ...data,
-          createdAt: new Date().toISOString(),
-        };
-        customers.unshift(newCustomer);
-        this._saveToStorage(customers);
-        resolve(newCustomer);
-      }, 500);
+  async createCustomer(data: CustomerInput): Promise<Customer> {
+    const response = await fetch(`${API_URL}/customers`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data)
     });
+    const resData = await response.json();
+    if (!resData.status) throw new Error(resData.message || 'Failed to create customer');
+    return resData.data;
   },
 
-  updateCustomer(id: string, data: CustomerInput): Promise<Customer> {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const customers = this._loadFromStorage();
-        const index = customers.findIndex((c) => c.id === id);
-        if (index !== -1) {
-          customers[index] = { ...customers[index], ...data };
-          this._saveToStorage(customers);
-          resolve(customers[index]);
-        } else {
-          reject('Customer not found');
-        }
-      }, 500);
+  async updateCustomer(id: string, data: CustomerInput): Promise<Customer> {
+    const response = await fetch(`${API_URL}/customers/${id}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify(data)
     });
+    const resData = await response.json();
+    if (!resData.status) throw new Error(resData.message || 'Failed to update customer');
+    return resData.data;
   },
 
-  deleteCustomer(id: string): Promise<boolean> {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const customers = this._loadFromStorage();
-        const filtered = customers.filter((c) => c.id !== id);
-        this._saveToStorage(filtered);
-        resolve(true);
-      }, 500);
+  async deleteCustomer(id: string): Promise<boolean> {
+    const response = await fetch(`${API_URL}/customers/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
     });
-  },
-
-  _loadFromStorage(): Customer[] {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  },
-
-  _saveToStorage(customers: Customer[]) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
-  },
+    const data = await response.json();
+    if (!data.status) throw new Error(data.message || 'Failed to delete customer');
+    return true;
+  }
 };
+

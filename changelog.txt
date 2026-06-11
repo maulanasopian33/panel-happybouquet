@@ -82,3 +82,146 @@ Timestamp: 2026-01-23 15:45:00
    - Added persistent "Save" functionality to update product data
 
 Timestamp: 2026-01-23 16:15:00
+
+LATEST UPDATES - 26 Februari 2026
+==============================
+
+6. HOTFIX: API AUTHORIZATION HEADERS
+   - Memperbaiki fungsi `getHeaders` pada `useOrder.ts`, `useProduct.ts`, dan `useFinance.ts`.
+   - Mengubah logika agar tidak mengirim header `Authorization: Bearer null` jika token tidak tersedia di localStorage.
+
+Timestamp: 2026-02-26 09:20:00
+
+7. HOTFIX: INTEGER CASTING IN ORDER FORM
+   - Memastikan `customer_id`, `product_id`, dan `quantity` dikonversi menjadi tipe data Integer (Number) saat submit di `OrderFormView.vue`.
+   - Hal ini untuk mencegah error validasi pada endpoint API (Zod `z.number().int()`).
+
+Timestamp: 2026-02-26 09:32:00
+
+LATEST UPDATES - 18 Maret 2026
+==============================
+
+8. API-DRIVEN CONTENT MANAGEMENT
+   - Migrasi usePromo dari localStorage ke API (backend storage).
+   - Update useProduct untuk mendukung pemilihan kategori produk (category_id).
+   - Penyesuaian TypeScript interfaces (Product, ProductInput) untuk sinkronisasi dengan database backend.
+   - Sinkronisasi environment variabel API_URL untuk konektivitas backend.
+
+Timestamp: 2026-03-18 13:07:00
+
+9. FIX: MISSING IMPORTS IN DASHBOARD
+   - Menambahkan import `computed` dan `onMounted` dari 'vue' pada `DashboardView.vue`
+   - Menambahkan import `useFinance`, `useOrder`, `useInventory` composables
+   - Menyelesaikan error `ReferenceError: useFinance is not defined`
+
+Timestamp: 2026-03-18 14:35:00
+
+LATEST UPDATES - 25 April 2026
+==============================
+
+10. FIX: TAILWIND V4 MISSING UTILITY CLASS
+    - Menambahkan directive `@config "../../../tailwind.config.js"` pada `src/assets/css/main.css`
+    - Memperbaiki error `Cannot apply unknown utility class shadow-glass` saat menjalankan vite dev dan build
+    - Memastikan konfigurasi tema Tailwind existing dapat dibaca oleh plugin Tailwind v4
+
+Timestamp: 2026-04-25 11:15:00
+
+11. UX/UI & ARCHITECTURE REDESIGN
+    - Mengimplementasikan Nested Navigation (Accordion) di Sidebar untuk skalabilitas menu.
+    - Menambahkan rute Banners, Kategori, dan Pengaturan User yang sebelumnya tersembunyi ke dalam navigasi Sidebar.
+    - Mengoptimalkan SEO Panel dengan menambahkan meta noindex pada index.html.
+    - Menambahkan komponen standar `PageHeader.vue` untuk struktur halaman seragam.
+    - Memperbarui `DashboardView.vue` dengan grafik visual interaktif menggunakan ApexCharts.
+
+Timestamp: 2026-04-25 11:24:00
+
+12. FIX & ENHANCE: PRODUCT LIST VIEW
+    - Memperbaiki bug tampilan `category` yang tercetak sebagai JSON Array/Object di kartu produk.
+    - Menambah kepadatan grid kartu produk menjadi hingga 5 kolom (`2xl:grid-cols-5`) untuk optimalisasi layar lebar.
+    - Menambahkan fitur *Toggle View Mode* untuk beralih antara tampilan **Grid** (kartu) dan **List** (baris memanjang) pada katalog produk.
+
+Timestamp: 2026-04-25 11:47:00
+
+13. ENHANCE: PRODUCT CATALOG SEARCH & PAGINATION
+    - Memperluas fungsi pencarian produk untuk mencari di dalam nama dan deskripsi produk sekaligus.
+    - Menambahkan filter *Status Produk* (Semua, Aktif, Draft) menggunakan elemen dropdown bergaya modern.
+    - Mengimplementasikan sistem *Pagination* (paginasi) dengan kontrol UI yang elegan untuk menangani katalog produk berjumlah besar (membatasi 12 produk per halaman).
+
+Timestamp: 2026-04-25 11:51:00
+
+14. COMPLETE: PRODUCT LIST CRUD & DYNAMIC CATEGORIES
+    - Menyempurnakan antarmuka manajemen produk dengan mengganti tombol dummy (titik tiga) menjadi ikon aksi `Edit` dan `Delete` interaktif yang berfungsi penuh.
+    - Menambahkan logika fungsi penghapusan data (`deleteProduct`) di dalam `useProduct.ts` lengkap dengan dialog konfirmasi agar aman.
+    - Mengubah filter Tab Kategori agar dimuat secara **dinamis** langsung dari database (melalui `useCategory`), sehingga setiap penambahan kategori baru di sistem akan otomatis ter-render pada *filter tab* tanpa melakukan modifikasi *source code* manual.
+
+Timestamp: 2026-04-25 11:53:00
+
+15. FIX: PRODUCT DETAIL FETCHING
+    - Memperbaiki bug "Product Not Found" saat memuat halaman detail/edit produk dengan beralih ke pengambilan data langsung via ID (`fetchProductById`) alih-alih mencari di dalam cache list.
+    - Menambahkan penanganan nilai opsional (null/undefined) pada form produk untuk mencegah error runtime saat rendering.
+    - Mengoptimalkan performa dengan mengurangi pemanggilan API `fetchProducts()` (ambil semua) yang tidak diperlukan di halaman detail.
+
+Timestamp: 2026-04-25 11:58:00
+
+16. FIX: PRODUCT DETAIL DATA MAPPING
+    - Memperbaiki pemetaan data dari backend (ID, price, is_active) ke form frontend agar data harga dan stok tampil dengan benar.
+    - Menangani tampilan kategori yang sebelumnya muncul sebagai objek JSON dengan mengekstrak nama kategori secara dinamis.
+    - Mengintegrasikan daftar kategori dinamis dari database pada tab pengaturan produk, menggantikan data hardcoded.
+    - Memperbaiki ikon `DollarSign` yang hilang pada halaman detail produk.
+
+Timestamp: 2026-04-25 12:18:00
+
+LATEST UPDATES - 16 Mei 2026
+==============================
+
+17. REDESIGN PRODUCT UI & IMPLEMENTASI ORDER CHANNELS
+    - Redesign total ProductListView: badge Ready/Pre-order, channel chips, filter tipe, hover overlay
+    - Redesign ProductDetailView: dipecah ke 4 sub-komponen (Overview, Recipe, Channels, Settings)
+    - Tab baru "Platform" di ProductDetailView: multi-select order channels + store_url opsional
+    - Tab Settings: field Tipe Produk (Ready/Pre-order) + Estimasi Pengerjaan (hari)
+    - Update ProductFormView: field tipe, durasi preorder, multi-select channels di Step 1
+    - Buat composable useOrderChannel.ts (CRUD channels + setProductChannels)
+    - Buat types/orderChannel.ts (OrderChannel, OrderChannelInput, ProductChannelEntry)
+    - Update types/product.ts: type, preorder_duration, orderChannels, channelEntries
+    - Update useProduct.ts: addProduct & updateProduct mengirim type, preorder_duration, channelEntries
+    - Buat views/OrderChannelView.vue: halaman CRUD platform pemesanan (BARU)
+    - Buat 4 sub-komponen: ProductDetailOverview, ProductDetailRecipe, ProductDetailChannels, ProductDetailSettings
+    - Update router/index.ts: route /channels
+    - Update DefaultLayout.vue: menu "Platform Order" di sidebar Pengaturan
+
+Timestamp: 2026-05-16 09:55:00
+
+
+18. API INTEGRATION FOR INVENTORY, PRODUCT, & CUSTOMER
+    - Migrasi useInventory dari localStorage ke API /api/materials (GET, POST, PUT, DELETE).
+    - Memperbarui useProduct untuk menggunakan FormData (mendukung photo) pada fungsi addProduct dan updateProduct.
+    - Migrasi customerService dari localStorage ke integrasi API /api/customers.
+    - Menambahkan vitest dan membuat unit test untuk useInventory.spec.ts dan useProduct.spec.ts untuk memverifikasi fungsionalitas fetch dengan FormData.
+
+Timestamp: 2026-05-24 20:37:05
+
+19. API INTEGRATION AUDIT & TEST COVERAGE FOR MVP
+    - Melakukan audit integrasi API untuk MVP berdasarkan Knowledge Base terbaru.
+    - Mengonfirmasi bahwa fitur Produk (GET, POST, PUT), Kategori, Promo, Banner, dan Channel Pemesanan telah terintegrasi dengan endpoint yang sesuai (`useProduct`, `useCategory`, `usePromo`, dll.).
+    - Membuat unit test (`.spec.ts`) untuk `useCategory`, `useBanner`, `usePromo`, dan `useOrderChannel` agar semua fungsi krusial MVP memiliki test yang dapat diverifikasi.
+    - Menambahkan script `test` (`vitest run`) pada `package.json` untuk standar eksekusi pengujian.
+
+Timestamp: 2026-05-27 09:33:00
+
+20. FIX: PRODUCT UPLOAD & EDIT UI INTEGRATION
+    - Menambahkan input file unggah foto (image upload) fungsional pada `ProductFormView.vue` menggunakan `handleImageUpload`, menggantikan input simulasi sebelumnya.
+    - Menambahkan fungsi unggah foto yang sama pada tampilan detail profil di `ProductDetailView.vue`.
+    - Mengintegrasikan field "Tipe Produk" (Ready/Pre-order), "Estimasi Pengerjaan", dan "Platform Pemesanan" (Order Channels) yang hilang pada tab Settings di `ProductDetailView.vue`, menyelaraskannya dengan fitur pembuatan produk dan Knowledge Base API.
+    - Memanggil `useOrderChannel` secara reaktif di dalam `ProductDetailView.vue` untuk memastikan checkbox channel order dapat dimuat dan disimpan.
+
+Timestamp: 2026-05-27 09:44:00
+
+21. FIX: IMAGE LOADING VIA VITE PROXY
+    - Menganalisis masalah gambar dari API yang tidak muncul karena perbedaan domain/port (CORS atau referensi path).
+    - Menambahkan konfigurasi `proxy` pada `vite.config.ts` untuk me-route request `/api`, `/storage`, dan `/uploads` ke backend (`http://localhost:5000`).
+    - Mengubah `VITE_API_URL` pada `.env` menjadi `/api` agar request menggunakan domain panel (frontend).
+    - Memperbaiki peringatan Vite (Vite warning) mengenai "Files in the public directory are served at the root path" yang memblokir proxy untuk request berawalan `/public/`.
+    - Mengubah nama folder `public` menjadi `public_assets` dan mengeset `publicDir: 'public_assets'` di `vite.config.ts` agar Vite mengizinkan proxy untuk request berawalan `/public/uploads`.
+    - Menambahkan proxy tambahan untuk `/public/uploads` ke backend.
+
+Timestamp: 2026-05-27 14:46:00

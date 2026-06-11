@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useInventory } from '@/composables/useInventory';
+import { useToast } from '@/composables/useToast';
 import type { Material, MaterialCategory, MaterialInput } from '@/types/inventory';
 import { 
     Plus, 
@@ -18,6 +19,7 @@ import {
 
 // Setup
 const { materials, loading, lowStockMaterials, fetchMaterials, addMaterial, deleteMaterial, updateMaterial } = useInventory();
+const toast = useToast();
 const activeCategory = ref<MaterialCategory | 'all'>('all');
 const searchQuery = ref('');
 const isModalOpen = ref(false);
@@ -79,8 +81,10 @@ const openEditModal = (item: Material) => {
 const handleSubmit = async () => {
     if (editingItem.value) {
         await updateMaterial(editingItem.value.id, form.value);
+        toast.success(`Material ${form.value.name} updated.`);
     } else {
         await addMaterial(form.value);
+        toast.success(`Material ${form.value.name} added to inventory.`);
     }
     isModalOpen.value = false;
 };
@@ -88,6 +92,7 @@ const handleSubmit = async () => {
 const handleDelete = async (id: string) => {
     if(confirm('Delete this material?')) {
         await deleteMaterial(id);
+        toast.info('Material removed.');
     }
 };
 

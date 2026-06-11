@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useProduct } from '@/composables/useProduct';
 import { usePromo } from '@/composables/usePromo';
 import { useInventory } from '@/composables/useInventory';
+import { useCategory } from '@/composables/useCategory';
+import { useOrderChannel } from '@/composables/useOrderChannel';
 import type { Product, ProductInput } from '@/types/product';
 import 
 { 
@@ -19,14 +21,17 @@ import
     Image as ImageIcon,
     Check,
     AlertCircle,
-    Info
+    Info,
+    DollarSign
 } from 'lucide-vue-next';
 
 const route = useRoute();
 const router = useRouter();
-const { products, fetchProducts, updateProduct, loading: productLoading } = useProduct();
+const { fetchProductById, updateProduct, getCostTemplates, loading: productLoading } = useProduct();
 const { materials, fetchMaterials } = useInventory();
 const { activePromos, fetchPromos } = usePromo();
+const { categories, fetchCategories } = useCategory();
+const { channels, fetchChannels } = useOrderChannel();
 
 const loading = ref(true);
 const product = ref<Product | null>(null);
@@ -46,6 +51,9 @@ const form = reactive<ProductInput>({
     sellingPrice: 0,
     stock: 0,
     status: 'active',
+    type: 'ready',
+    preorder_duration: undefined,
+    channelEntries: [],
     recipe: []
 });
 
@@ -58,30 +66,79 @@ const selectedPromoId = ref<string>('');
 
 onMounted(async () => {
     await Promise.all([
-        fetchProducts(),
         fetchMaterials(),
-        fetchPromos()
+        fetchPromos(),
+        fetchCategories(),
+        fetchChannels()
     ]);
     
-    loadProductData();
+    await loadProductData();
 });
 
-const loadProductData = () => {
+const loadProductData = async () => {
     const id = route.params.id as string;
-    const found = products.value.find(p => p.id === id);
+    const found = await fetchProductById(id);
+    
     if (found) {
         product.value = found;
+        
+        // Fetch cost templates to reconstruct recipe if possible
+        let templates = [];
+        try {
+            templates = await getCostTemplates(Number(id));
+        } catch (e) {
+            console.error("Failed to load templates", e);
+        }
+
         // Sync Form
         form.name = found.name;
-        form.description = found.description;
-        form.category = found.category;
-        form.images = [...found.images];
-        form.baseCost = found.baseCost;
-        form.laborCost = found.laborCost;
-        form.sellingPrice = found.sellingPrice;
-        form.stock = found.stock;
-        form.status = found.status;
-        form.recipe = found.recipe.map(r => ({ ...r }));
+        form.description = found.description || '';
+        
+        // Handle Category Object or String
+        const catRaw = found.category as any;
+        if (catRaw && typeof catRaw === 'object') {
+            form.category = catRaw.NAME || catRaw.name || 'bouquet';
+            form.categoryId = catRaw.ID || catRaw.id;
+        } else {
+            form.category = catRaw || 'bouquet';
+            form.categoryId = found.categoryId;
+        }
+
+        form.images = found.images ? [...found.images] : (found.photo_url ? [found.photo_url] : []);
+        form.sellingPrice = Number(found.price || found.sellingPrice || 0);
+        form.stock = Number(found.stock || 0);
+        
+        // Status mapping
+        if (found.is_active !== undefined) {
+            form.status = found.is_active ? 'active' : 'draft';
+        } else {
+            form.status = found.status || 'active';
+        }
+
+        // Map templates to recipe if available, otherwise use found.recipe
+        if (templates && templates.length > 0) {
+            form.recipe = templates
+                .filter((t: any) => t.cost_type === 'material')
+                .map((t: any) => {
+                    // Extract materialId from name if formatted like "Material Name xQty" 
+                    // This is a bit hacky because templates don't store materialId directly in this schema
+                    // Better to rely on found.recipe if it exists from the main product fetch
+                    return null;
+                }).filter(Boolean);
+            
+            const labor = templates.find((t: any) => t.cost_type === 'labor');
+            form.laborCost = labor ? Number(labor.amount) : Number(found.laborCost || 0);
+        } else {
+            form.laborCost = Number(found.laborCost || 0);
+        }
+
+        form.recipe = found.recipe ? found.recipe.map(r => ({ ...r })) : [];
+        form.type = found.type || 'ready';
+        form.preorder_duration = found.preorder_duration;
+        form.channelEntries = (found.orderChannels || []).map((c: any) => ({ channel_id: c.id }));
+        
+        // Calculate base cost from recipe if possible
+        form.baseCost = Number(found.baseCost || 0);
     }
     loading.value = false;
 };
@@ -94,6 +151,7 @@ const getMaterialPrice = (id: string) => materials.value.find(m => m.id === id)?
 
 // Dynamic Calculations based on FORM (for real-time editing)
 const calculatedBaseCost = computed(() => {
+    if (!form.recipe) return 0;
     return form.recipe.reduce((total, item) => {
         return total + (getMaterialPrice(item.materialId) * item.quantity);
     }, 0);
@@ -126,6 +184,21 @@ const netMargin = computed(() => {
 });
 
 // Methods
+
+const handleImageUpload = (event: Event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        form.photo = file;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            if (e.target?.result) {
+                form.images = [e.target.result as string];
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+};
 
 const saveChanges = async () => {
     if (!product.value) return;
@@ -199,12 +272,14 @@ const getStatusColor = (status: string) => {
                     <div class="absolute top-0 right-0 w-32 h-32 bg-rose-50 rounded-bl-full -z-0"></div>
                     
                     <div class="relative z-10 text-center">
-                        <div class="w-48 h-48 mx-auto rounded-2xl overflow-hidden shadow-lg border-4 border-white mb-6 group cursor-pointer relative">
+                        <label class="block w-48 h-48 mx-auto rounded-2xl overflow-hidden shadow-lg border-4 border-white mb-6 group cursor-pointer relative">
+                             <input type="file" accept="image/*" @change="handleImageUpload" class="hidden">
                              <img :src="form.images[0] || 'https://via.placeholder.com/400'" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
-                             <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white font-medium text-sm">
+                             <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white font-medium text-sm">
+                                <ImageIcon class="w-6 h-6 mb-1" />
                                 Change Image
                              </div>
-                        </div>
+                        </label>
 
                         <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3" :class="getStatusColor(form.status)">
                              {{ form.status }}
@@ -413,11 +488,10 @@ const getStatusColor = (status: string) => {
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-1">Category</label>
-                                    <select v-model="form.category" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-rose-500 outline-none bg-white">
-                                        <option value="bouquet">Bouquet</option>
-                                        <option value="box">Flower Box</option>
-                                        <option value="standing">Standing</option>
-                                        <option value="custom">Custom</option>
+                                    <select v-model="form.categoryId" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-rose-500 outline-none bg-white">
+                                        <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                                            {{ (cat as any).NAME || cat.name }}
+                                        </option>
                                     </select>
                                 </div>
                                 <div>
@@ -435,6 +509,50 @@ const getStatusColor = (status: string) => {
                                     <label v-for="s in ['active', 'draft', 'archived']" :key="s" class="flex items-center gap-2 cursor-pointer">
                                         <input type="radio" v-model="form.status" :value="s" class="text-rose-600 focus:ring-rose-500">
                                         <span class="capitalize text-sm">{{ s }}</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Tipe Produk</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button type="button" @click="form.type = 'ready'"
+                                        class="p-3 rounded-xl border-2 text-center transition-all"
+                                        :class="form.type === 'ready' ? 'border-emerald-400 bg-emerald-50' : 'border-gray-200 bg-gray-50 hover:border-gray-300'">
+                                        <span class="block text-xl mb-1">✅</span>
+                                        <span class="block text-xs font-black" :class="form.type === 'ready' ? 'text-emerald-700' : 'text-gray-600'">Ready Stock</span>
+                                    </button>
+                                    <button type="button" @click="form.type = 'preorder'"
+                                        class="p-3 rounded-xl border-2 text-center transition-all"
+                                        :class="form.type === 'preorder' ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-gray-50 hover:border-gray-300'">
+                                        <span class="block text-xl mb-1">⏳</span>
+                                        <span class="block text-xs font-black" :class="form.type === 'preorder' ? 'text-amber-700' : 'text-gray-600'">Pre-order</span>
+                                    </button>
+                                </div>
+                                <div v-if="form.type === 'preorder'" class="mt-3">
+                                    <label class="block text-xs font-bold text-amber-700 mb-1">Estimasi Pengerjaan (hari)</label>
+                                    <input v-model.number="form.preorder_duration" type="number" min="1" placeholder="e.g. 7"
+                                        class="w-full px-4 py-3 border border-amber-200 rounded-xl bg-white focus:ring-4 focus:ring-amber-500/10 focus:border-amber-400 outline-none transition-all font-bold text-amber-800 text-sm">
+                                </div>
+                            </div>
+
+                            <div v-if="channels.length > 0">
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Platform Pemesanan</label>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    <label v-for="ch in channels.filter(c => c.is_active)" :key="ch.id"
+                                        class="flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all bg-white"
+                                        :class="form.channelEntries?.some(e => e.channel_id === ch.id) ? 'border-rose-400 shadow-sm bg-rose-50/50' : 'border-gray-200 hover:border-gray-300'">
+                                        <input type="checkbox"
+                                            :checked="form.channelEntries?.some(e => e.channel_id === ch.id)"
+                                            @change="() => {
+                                                if (form.channelEntries?.some(e => e.channel_id === ch.id)) {
+                                                    form.channelEntries = form.channelEntries?.filter(e => e.channel_id !== ch.id);
+                                                } else {
+                                                    form.channelEntries = [...(form.channelEntries || []), { channel_id: ch.id }];
+                                                }
+                                            }"
+                                            class="w-4 h-4 rounded text-rose-600 border-gray-300 focus:ring-rose-500">
+                                        <span class="text-sm font-bold text-gray-700 truncate">{{ ch.name }}</span>
                                     </label>
                                 </div>
                             </div>

@@ -1,88 +1,143 @@
 <template>
-  <div class="flex h-screen bg-gray-50 text-gray-900">
+  <div class="flex h-screen bg-slate-50 text-slate-900 font-sans selection:bg-rose-500/30">
     <!-- Mobile Sidebar Backdrop -->
-    <div 
-      v-if="isSidebarOpen" 
-      class="fixed inset-0 bg-black/50 z-20 lg:hidden backdrop-blur-sm transition-opacity" 
-      @click="toggleSidebar"
-    ></div>
+    <transition name="fade">
+      <div 
+        v-if="isSidebarOpen" 
+        class="fixed inset-0 bg-slate-900/40 z-20 lg:hidden backdrop-blur-sm transition-opacity" 
+        @click="toggleSidebar"
+      ></div>
+    </transition>
 
     <!-- Sidebar -->
     <aside 
-      class="fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-white transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 shadow-xl flex flex-col"
+      class="fixed inset-y-0 left-0 z-30 w-72 bg-slate-900 text-white transform transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:relative lg:inset-0 shadow-2xl lg:shadow-none flex flex-col border-r border-slate-800/50 overflow-hidden"
       :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
     >
+      <!-- Background glow effects -->
+      <div class="absolute -top-24 -left-24 w-48 h-48 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
       <!-- Logo -->
-      <div class="flex items-center justify-center h-16 bg-slate-950 px-6 border-b border-slate-800">
-        <div class="flex items-center space-x-3">
-             <div class="h-8 w-8 bg-gradient-to-br from-rose-500 to-pink-600 rounded-lg flex items-center justify-center shadow-lg">
-                <Flower class="h-5 w-5 text-white" />
+      <div class="flex items-center justify-center h-20 bg-transparent px-6 border-b border-slate-800/50 relative z-10">
+        <div class="flex items-center space-x-3 w-full">
+             <div class="h-10 w-10 bg-linear-to-br from-rose-500 to-pink-600 rounded-xl flex items-center justify-center shadow-glow-rose">
+                <Flower class="h-6 w-6 text-white" />
              </div>
-             <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Happy Bouquet</span>
+             <span class="text-xl font-heading font-bold tracking-tight bg-clip-text text-transparent bg-linear-to-r from-white to-slate-300">Happy Bouquet</span>
         </div>
       </div>
 
       <!-- Nav Links -->
-      <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-        <router-link 
-          v-for="item in navItems" 
-          :key="item.path" 
-          :to="item.path"
-          class="flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200 group"
-          :class="$route.path === item.path 
-            ? 'bg-rose-600 text-white shadow-md shadow-rose-900/20' 
-            : 'text-gray-400 hover:bg-slate-800 hover:text-white'"
-        >
-          <component 
-            :is="item.icon" 
-            class="mr-3 h-5 w-5 transition-colors"
-            :class="$route.path === item.path ? 'text-white' : 'text-gray-500 group-hover:text-white'"
-          />
-          {{ item.name }}
-        </router-link>
+      <nav class="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto relative z-10 scrollbar-hide">
+        <template v-for="item in filteredNavItems" :key="item.name">
+          <!-- Normal Link -->
+          <router-link 
+            v-if="!item.children"
+            :to="item.path || '#'"
+            class="flex items-center px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-300 group relative overflow-hidden"
+            :class="$route.path.startsWith(item.path!) && (item.path !== '/' || $route.path === '/')
+              ? 'bg-linear-to-r from-rose-500 to-rose-600 text-white shadow-glow-rose border border-rose-400/20' 
+              : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100 border border-transparent'"
+          >
+            <!-- Active Indicator -->
+            <div v-if="$route.path.startsWith(item.path!) && (item.path !== '/' || $route.path === '/')" class="absolute left-0 top-0 bottom-0 w-1 bg-white rounded-r-full shadow-[0_0_8px_rgba(255,255,255,0.8)]"></div>
+            
+            <component 
+              :is="item.icon" 
+              class="mr-3.5 h-5 w-5 transition-transform duration-300 transform group-hover:scale-110"
+              :class="$route.path === item.path ? 'text-white' : 'text-slate-500 group-hover:text-rose-400'"
+            />
+            <span class="tracking-wide">{{ item.name }}</span>
+          </router-link>
+
+          <!-- Accordion Menu -->
+          <div v-else class="space-y-1">
+            <button 
+              @click="toggleMenu(item.name)"
+              class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-300 group hover:bg-slate-800/60 text-slate-400 hover:text-slate-100 border border-transparent focus:outline-none"
+              :class="{'bg-slate-800/40 text-white': openMenus.includes(item.name) || isChildActive(item)}"
+            >
+              <div class="flex items-center">
+                <component 
+                  :is="item.icon" 
+                  class="mr-3.5 h-5 w-5 transition-transform duration-300 transform group-hover:scale-110 text-slate-500 group-hover:text-rose-400"
+                  :class="{'text-rose-400': openMenus.includes(item.name) || isChildActive(item)}"
+                />
+                <span class="tracking-wide">{{ item.name }}</span>
+              </div>
+              <ChevronDown 
+                class="h-4 w-4 transition-transform duration-300"
+                :class="openMenus.includes(item.name) ? 'rotate-180' : ''"
+              />
+            </button>
+            
+            <!-- Children -->
+            <transition name="fade">
+              <div v-show="openMenus.includes(item.name)" class="pl-12 pr-4 py-1 space-y-1">
+                <router-link 
+                  v-for="child in item.children" 
+                  :key="child.path"
+                  :to="child.path!"
+                  class="block px-3 py-2.5 text-sm font-medium rounded-lg transition-colors relative"
+                  :class="$route.path.startsWith(child.path!) && (child.path !== '/' || $route.path === '/')
+                    ? 'text-white bg-slate-800/80 shadow-sm' 
+                    : 'text-slate-500 hover:text-slate-200 hover:bg-slate-800/40'"
+                >
+                  <div v-if="$route.path.startsWith(child.path!) && (child.path !== '/' || $route.path === '/')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-rose-500"></div>
+                  {{ child.name }}
+                </router-link>
+              </div>
+            </transition>
+          </div>
+        </template>
       </nav>
 
       <!-- User Profile (Bottom) -->
-      <div class="p-4 border-t border-slate-800 bg-slate-950">
-          <div class="flex items-center space-x-3">
-              <img class="h-10 w-10 rounded-full border-2 border-rose-500" src="https://ui-avatars.com/api/?name=Admin+User&background=f43f5e&color=fff" alt="User avatar">
-              <div>
-                  <p class="text-sm font-medium text-white">Admin User</p>
-                  <p class="text-xs text-slate-400">View Profile</p>
+      <div class="p-5 border-t border-slate-800/50 bg-slate-900/50 relative z-10 backdrop-blur-md">
+          <div class="flex items-center space-x-3 hover:bg-slate-800/50 p-2 rounded-xl transition-colors cursor-pointer" @click="logout">
+              <img class="h-10 w-10 rounded-full border-2 border-slate-700 shadow-sm" :src="`https://ui-avatars.com/api/?name=${user.name || 'User'}&background=f43f5e&color=fff&bold=true`" alt="User avatar">
+              <div class="min-w-0 flex-1">
+                  <p class="text-sm font-bold text-white truncate font-heading">{{ user.name || 'User' }}</p>
+                  <p class="text-xs text-slate-400 capitalize">{{ user.role || 'Member' }}</p>
               </div>
+              <LogOut class="w-4 h-4 text-slate-500 hover:text-rose-400 transition-colors" />
           </div>
       </div>
     </aside>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+      <!-- Background subtle gradient -->
+      <div class="absolute inset-0 bg-linear-to-br from-slate-50 via-slate-50 to-rose-50/20 pointer-events-none -z-10"></div>
+      
       <!-- Header -->
-      <header class="bg-white/80 backdrop-blur-md shadow-sm z-10 sticky top-0 px-6 h-16 flex items-center justify-between border-b border-gray-100/50">
-        <button @click="toggleSidebar" class="lg:hidden text-gray-500 hover:text-gray-700 focus:outline-none p-2 rounded-md hover:bg-gray-100">
-          <Menu class="h-6 w-6" />
-        </button>
-
-        <!-- Breadcrumbs or Title -->
-        <h1 class="text-xl font-semibold text-gray-800 hidden sm:block">
-            {{ currentRouteName }}
-        </h1>
+      <header class="glass z-10 sticky top-0 px-8 h-20 flex items-center justify-between transition-all duration-300">
+        <div class="flex items-center">
+            <button @click="toggleSidebar" class="lg:hidden text-slate-500 hover:text-rose-500 focus:outline-none p-2.5 rounded-xl hover:bg-rose-50 transition-all mr-3">
+            <Menu class="h-6 w-6" />
+            </button>
+            
+            <!-- Breadcrumbs or Title -->
+            <div class="hidden sm:flex flex-col">
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-0.5">Application</p>
+                <h1 class="text-2xl font-bold text-slate-900 font-heading tracking-tight leading-none">
+                    {{ currentRouteName }}
+                </h1>
+            </div>
+        </div>
 
         <!-- Header Actions -->
-        <div class="flex items-center space-x-4">
-             <button class="p-2 rounded-full text-gray-500 hover:bg-gray-100 relative transition-colors">
+        <div class="flex items-center space-x-2 sm:space-x-4">
+             <button class="p-2.5 rounded-full text-slate-500 hover:bg-slate-100 hover:text-rose-500 relative transition-all duration-200 focus:ring-2 focus:ring-rose-500/20 focus:outline-none">
                 <Bell class="h-5 w-5" />
-                <span class="absolute top-2 right-2 h-2 w-2 bg-rose-500 rounded-full border border-white"></span>
+                <span class="absolute top-2.5 right-2.5 h-2 w-2 bg-rose-500 rounded-full shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-pulse"></span>
              </button>
-             <div class="h-8 w-px bg-gray-200 mx-2"></div>
-             <button @click="logout" class="flex items-center space-x-2 text-gray-600 hover:text-rose-600 transition-colors">
-                <LogOut class="h-5 w-5" />
-                <span class="hidden sm:inline text-sm font-medium">Logout</span>
-             </button>
+             <div class="h-8 w-px bg-slate-200 mx-1 hidden sm:block"></div>
         </div>
       </header>
 
       <!-- Page Content -->
-      <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-6 relative">
+      <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-8 lg:p-10 relative scroll-smooth">
           <router-view v-slot="{ Component }">
               <transition name="fade" mode="out-in">
                   <component :is="Component" />
@@ -105,24 +160,117 @@ import {
     Package,
     ShoppingBag,
     Users,
-    Tag
+    Tag,
+    Landmark,
+    ChevronDown,
+    FolderTree,
+    Settings,
+    Image as ImageIcon,
+    Radio
 } from 'lucide-vue-next'
 
 const isSidebarOpen = ref(false)
 const router = useRouter()
 const route = useRoute()
 
-const navItems = [
+interface NavItem {
+    name: string;
+    path?: string;
+    icon?: any;
+    adminOnly?: boolean;
+    children?: NavItem[];
+}
+
+const navItems: NavItem[] = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-  { name: 'Products', path: '/products', icon: Package },
-  { name: 'Orders', path: '/orders', icon: ShoppingBag },
-  { name: 'Customers', path: '/customers', icon: Users },
-  { name: 'Promos', path: '/promos', icon: Tag },
+  { 
+    name: 'Katalog', 
+    icon: FolderTree, 
+    children: [
+        { name: 'Produk', path: '/products' },
+        { name: 'Kategori', path: '/categories' },
+        { name: 'Inventory', path: '/inventory', adminOnly: true },
+    ]
+  },
+  { 
+    name: 'Penjualan', 
+    icon: ShoppingBag, 
+    children: [
+        { name: 'Pesanan', path: '/orders' },
+        { name: 'Pelanggan', path: '/customers' },
+        { name: 'Promo & Diskon', path: '/promos', adminOnly: true },
+    ]
+  },
+  { 
+    name: 'Keuangan', 
+    icon: Landmark, 
+    adminOnly: true,
+    children: [
+        { name: 'Ringkasan', path: '/financial' },
+        { name: 'Buku Besar', path: '/financial/ledger' },
+    ]
+  },
+  { 
+    name: 'Pengaturan', 
+    icon: Settings, 
+    adminOnly: true,
+    children: [
+        { name: 'Banner Depan', path: '/banners' },
+        { name: 'Platform Order', path: '/channels' },
+        { name: 'Staff Admin', path: '/users' },
+    ]
+  },
 ]
 
+const openMenus = ref<string[]>(['Katalog', 'Penjualan'])
+
+const toggleMenu = (name: string) => {
+    if (openMenus.value.includes(name)) {
+        openMenus.value = openMenus.value.filter(n => n !== name)
+    } else {
+        openMenus.value.push(name)
+    }
+}
+
+const isChildActive = (item: NavItem) => {
+    if (!item.children) return false
+    return item.children.some(child => child.path && route.path.startsWith(child.path) && (child.path !== '/' || route.path === '/'))
+}
+
+const user = computed(() => {
+    try {
+        return JSON.parse(localStorage.getItem('user') || '{}')
+    } catch {
+        return { name: 'User', role: 'member' }
+    }
+})
+
+const filteredNavItems = computed(() => {
+    return navItems.map(item => {
+        if (item.adminOnly && user.value.role !== 'admin') return null
+        
+        if (item.children) {
+            const filteredChildren = item.children.filter(child => {
+                if (child.adminOnly && user.value.role !== 'admin') return false
+                return true
+            })
+            if (filteredChildren.length === 0) return null
+            return { ...item, children: filteredChildren }
+        }
+        
+        return item
+    }).filter(Boolean) as NavItem[]
+})
+
 const currentRouteName = computed(() => {
-    const matched = navItems.find(item => item.path === route.path)
-    return matched ? matched.name : 'Dashboard'
+    for (const item of navItems) {
+        if (item.path === route.path) return item.name
+        if (item.children) {
+            const child = item.children.find(c => c.path === route.path || (c.path !== '/' && route.path.startsWith(c.path as string)))
+            if (child) return child.name
+        }
+    }
+    return 'Dashboard'
 })
 
 const toggleSidebar = () => {
@@ -130,7 +278,8 @@ const toggleSidebar = () => {
 }
 
 const logout = () => {
-    // Add logout logic here
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
     router.push('/login')
 }
 </script>
