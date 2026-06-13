@@ -1,0 +1,50 @@
+LATEST UPDATES - 2026-06-11
+==============================
+
+1. INITIALIZE PROJECT CONTEXT & DEV FOLDER
+   - Menginisialisasi folder `.dev/` sebagai Single Source of Truth
+   - Membuat file `context.md`, `decisions.md`, `known-issues.md`
+Timestamp: 2026-06-11 16:05:00
+
+2. FRONTEND REALTIME ANALYTICS SETUP
+   - Install dependency `socket.io-client`.
+   - Buat composable `useVisitorTracker.ts` menggunakan `navigator.sendBeacon`.
+   - Integrasikan tracking secara global di `src/App.vue`.
+   - Buat halaman dashboard visualisasi `AnalyticsView.vue` dengan Socket.io listener.
+   - Tambahkan menu "Realtime Analytics" di Sidebar `DefaultLayout.vue`.
+
+3. REFACTOR & MOCKING UNTUK DASHBOARD NUXT
+   - Mengubah target Vite Proxy `/api` dari `localhost` menjadi `127.0.0.1` untuk memperbaiki isu ECONNREFUSED di Node 17+.
+   - Menghapus tracking script `useVisitorTracker` dari Panel `App.vue` karena tracking akan dilakukan murni oleh Frontend Nuxt.
+   - Install `chart.js` dan `vue-chartjs` di Panel.
+   - Menambahkan visualisasi Grafik Garis (Traffic Tren) dan Donut (Device Stats) di `AnalyticsView.vue`.
+   - Mengubah `socket.ts` backend untuk meng-emit *Mock Data* dinamis per 5 detik untuk mensimulasikan trafik aktif.
+
+Timestamp: 2026-06-11 16:30:00
+
+4. SINKRONISASI ROUTE & SIDEBAR SERTA PERBAIKAN KEAMANAN
+   - Merapikan struktur Vue Router di `src/router/index.ts` dengan mengelompokkannya berdasarkan modul (Dashboard, Katalog, Penjualan, Keuangan, Integrasi, Pengaturan).
+   - Menambahkan `meta: { requiresAdmin: true }` pada rute yang sebelumnya dilindungi hanya di UI Sidebar tetapi tidak di level Router (misal: `/inventory`, `/promos`, `/financial`, `/banners`, dll).
+   - Menambahkan menu `Integrasi` di `DefaultLayout.vue` untuk mengakomodir halaman Posting TikTok (`/post-tiktok`) dan Pengaturan TikTok (`/admin/tiktok-settings`).
+   - Menyinkronkan status `adminOnly` antara router dan sidebar agar aman dan rapi.
+
+Timestamp: 2026-06-11 16:42:00
+
+5. INTEGRASI INVENTORY UI DENGAN KNOWLEDGE BASE (KB)
+   - Menyimpan dokumen `inventory-kb.md` ke dalam folder `.dev/`.
+   - Menambahkan utilitas resolusi path gambar dinamis pada `InventoryView.vue` agar gambar backend via `VITE_API_URL` tidak *broken*.
+   - Mengubah antarmuka Grid List Material di `InventoryView.vue` agar bisa menampilkan pratinjau foto material (atau *placeholder* kustom jika tidak ada foto).
+   - Menambahkan input `type="file"` dengan pratinjau *live* pada Modal Add/Edit Material untuk mengakomodasi payload form-data foto.
+
+Timestamp: 2026-06-11 16:51:00
+
+LATEST UPDATES - 13 Juni 2026
+==============================
+6. AUDIT PROYEK MENYELURUH & PEMBUATAN KNOWLEDGE BASE (KB)
+   - Melakukan audit komprehensif terhadap alur sistem, arsitektur database, dan struktur folder frontend & backend.
+   - Mengidentifikasi gap implementasi (views reseller belum ada di frontend panel, tracker collector belum diintegrasi di Nuxt storefront, SQL sync worker analytics masih berupa placeholder).
+   - Menyinkronkan status rate-limiting yang sudah diaktifkan di backend serta menambahkan temuan audit baru ke known-issues.
+   - Membuat dokumen Knowledge Base komprehensif `.dev/project-audit-kb.md` dan memperbarui roadmap `.dev/roadmap/project-audit.md`.
+   - File disentuh: `.dev/project-audit-kb.md`, `.dev/roadmap/project-audit.md`, `.dev/known-issues.md`, `changelog.txt`.
+Timestamp: 2026-06-13 12:50:00
+
