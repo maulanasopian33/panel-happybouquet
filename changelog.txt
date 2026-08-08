@@ -1,7 +1,18 @@
 LATEST UPDATES - 8 Agustus 2026
 ==============================
 
-5. PHASE E: FITUR & BUG FIX (audit production-ready)
+6. PHASE F: MODUL BARU (audit production-ready)
+   - Reseller admin (`/admin/resellers`): daftar + filter status/tier, setujui/tolak (alasan min 5 karakter)/suspend, ganti tier inline; endpoint `/admin/resellers/*` (list/get/approve/reject/suspend/tier).
+   - Invoice (`/invoice`): daftar order + tombol unduh PDF & lihat detail invoice per order; endpoint `/invoices/:orderId` + `/invoices/:orderId/download`.
+   - Notifikasi (`/notifications`): riwayat notifikasi user login (channel/status/badan) + statistik ringkas; endpoint `/notifications`.
+   - Log Aplikasi (`/logs`, admin): daftar file log + tampilan isi per tanggal dengan badge level; endpoint `/logs` & `/logs/:date`.
+   - Service baru: `resellerAdminService`, `invoiceService`, `notificationService`, `logService` — semua via `apiFetch`/`apiJson`.
+   - Route + menu sidebar baru; semua modul baru di bawah Penjualan (Invoice, Reseller) & Pengaturan (Notifikasi, Log Aplikasi).
+
+Timestamp: 2026-08-08 12:40:00
+
+LATEST UPDATES - 8 Agustus 2026
+==============================
    - Fix PDF export Finance: mapping field snake_case API (`order_code`, `total_price`, `cogs`, `labor_cost`, `net_profit`) — sebelumnya pakai `orderId/revenue/netProfit` yang tidak ada.
    - Hapus mock data dashboard: `topProducts` & `chartSeries` kini dari `/reports/orders` (profitOrders).
    - Customer order history: ganti mock dengan order nyata dari `GET /orders?customer_id=<id>` (backend `getAllOrders` + controller dukung filter `customer_id`); `useCustomerDetail` tambah `orders/ordersLoading/loadOrders`; `CustomerOrderHistory` menampilkan field API.

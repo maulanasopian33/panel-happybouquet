@@ -201,6 +201,8 @@ const navItems: NavItem[] = [
     children: [
         { name: 'Pesanan', path: '/orders' },
         { name: 'Pelanggan', path: '/customers' },
+        { name: 'Invoice', path: '/invoice', adminOnly: true },
+        { name: 'Reseller', path: '/admin/resellers', adminOnly: true },
         { name: 'Promo & Diskon', path: '/promos', adminOnly: true },
     ]
   },
@@ -230,6 +232,8 @@ const navItems: NavItem[] = [
         { name: 'Banner Depan', path: '/banners' },
         { name: 'Platform Order', path: '/channels' },
         { name: 'Staff Admin', path: '/users' },
+        { name: 'Notifikasi', path: '/notifications' },
+        { name: 'Log Aplikasi', path: '/logs', adminOnly: true },
         { name: 'Realtime Analytics', path: '/admin/analytics' },
     ]
   },

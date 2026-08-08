@@ -77,6 +77,18 @@ const router = createRouter({
           component: () => import('../views/customer/CustomerDetailView.vue'),
         },
         {
+          path: '/invoice',
+          name: 'invoice',
+          component: () => import('../views/invoice/InvoiceListView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/admin/resellers',
+          name: 'resellers',
+          component: () => import('../views/reseller/ResellerAdminView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
           path: '/promos',
           name: 'promos',
           component: () => import('../views/promo/PromoListView.vue'),
@@ -124,6 +136,17 @@ const router = createRouter({
           path: '/admin/analytics',
           name: 'analytics',
           component: () => import('../views/analytics/AnalyticsView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/notifications',
+          name: 'notifications',
+          component: () => import('../views/notification/NotificationView.vue'),
+        },
+        {
+          path: '/logs',
+          name: 'logs',
+          component: () => import('../views/logs/LogsAdminView.vue'),
           meta: { requiresAdmin: true }
         },
 
