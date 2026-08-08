@@ -1,3 +1,19 @@
+LATEST UPDATES - 8 Agustus 2026
+==============================
+
+4. PHASE D: AUTH COOKIE HTTPONLY & PERBAIKAN DASAR (audit production-ready)
+   - `src/lib/apiFetch.ts` (baru): util fetch terpusat — kirim cookie (`credentials: 'include'`) + header `X-Requested-With` untuk proteksi CSRF backend.
+   - `src/lib/axios.ts`: `withCredentials: true` + header `X-Requested-With`; hapus interceptor token localStorage; 401 handler hapus sesi.
+   - `src/main.ts`: perkuat interceptor global fetch — tambah credentials + `X-Requested-With` untuk semua request `/api`, redirect 401 hanya untuk request API.
+   - `src/stores/auth.store.ts`: hapus token dari state/localStorage; login via cookie; `verifySession` pakai `/auth/me`.
+   - `src/router/guards.ts`: ganti cek `token` → `isLoggedIn` (fast-path) + `verifySession` untuk route admin.
+   - Semua service/composable (authService, userService, customerService, useOrder, useFinance, useInventory, useBanner, useCategory, useOrderChannel, useProduct, usePromo, AdminTikTokStatus, TikTokPostView) → pindah ke `apiFetch`/`apiJson`; hapus `getHeaders()` token localStorage.
+   - Hapus hardcoded URL backend (`localhost:3000/5000/127.0.0.1`) → `VITE_API_URL` fallback `/api`; `vite.config.ts` tambah proxy `/socket.io` (ws).
+   - `.gitignore`: tambah `.env` (kecuali `.env.example`).
+   - Fix test `useInventory.spec.ts` agar mock mencerminkan respons API snake_case.
+
+Timestamp: 2026-08-08 12:00:00
+
 LATEST UPDATES - 22 Januari 2026
 ==============================
 
