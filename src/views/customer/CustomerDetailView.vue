@@ -18,9 +18,11 @@ const {
   customer, 
   loading, 
   activeTab, 
-  mockOrders, 
+  orders,
+  ordersLoading,
   customerInitials,
-  loadCustomer 
+  loadCustomer,
+  loadOrders 
 } = useCustomerDetail(customerId);
 
 onMounted(async () => {
@@ -28,6 +30,7 @@ onMounted(async () => {
   if (!data) {
     router.push('/customers');
   }
+  await loadOrders();
 });
 </script>
 
@@ -111,7 +114,7 @@ onMounted(async () => {
           </div>
           
           <div v-else-if="activeTab === 'orders'" key="orders">
-            <CustomerOrderHistory :orders="mockOrders" />
+            <CustomerOrderHistory :orders="orders" :loading="ordersLoading" />
           </div>
 
           <div v-else-if="activeTab === 'notes'" key="notes">

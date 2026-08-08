@@ -1,6 +1,18 @@
 LATEST UPDATES - 8 Agustus 2026
 ==============================
 
+5. PHASE E: FITUR & BUG FIX (audit production-ready)
+   - Fix PDF export Finance: mapping field snake_case API (`order_code`, `total_price`, `cogs`, `labor_cost`, `net_profit`) — sebelumnya pakai `orderId/revenue/netProfit` yang tidak ada.
+   - Hapus mock data dashboard: `topProducts` & `chartSeries` kini dari `/reports/orders` (profitOrders).
+   - Customer order history: ganti mock dengan order nyata dari `GET /orders?customer_id=<id>` (backend `getAllOrders` + controller dukung filter `customer_id`); `useCustomerDetail` tambah `orders/ordersLoading/loadOrders`; `CustomerOrderHistory` menampilkan field API.
+   - Tambah route 404 catch-all + halaman `NotFoundView`.
+   - Hapus route publik `/register` & `RegisterView` — pembuatan akun staf via `/users` (admin-only); guard hanya `login`.
+
+Timestamp: 2026-08-08 12:25:00
+
+LATEST UPDATES - 8 Agustus 2026
+==============================
+
 4. PHASE D: AUTH COOKIE HTTPONLY & PERBAIKAN DASAR (audit production-ready)
    - `src/lib/apiFetch.ts` (baru): util fetch terpusat — kirim cookie (`credentials: 'include'`) + header `X-Requested-With` untuk proteksi CSRF backend.
    - `src/lib/axios.ts`: `withCredentials: true` + header `X-Requested-With`; hapus interceptor token localStorage; 401 handler hapus sesi.

@@ -8,7 +8,8 @@ export async function setupRouteGuards(
 ) {
   const authStore = useAuthStore();
 
-  const isAuthRoute = to.name === 'login' || to.name === 'register';
+  // Route register publik dihapus (pembuatan akun staf via /users), hanya /login
+  const isAuthRoute = to.name === 'login'
 
   // 1. If not logged in, force to login page unless it's login/register
   if (!authStore.isLoggedIn) {

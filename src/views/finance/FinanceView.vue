@@ -339,11 +339,11 @@ const generatePDF = () => {
         doc.text("Profit per Order", 14, y);
         
         const orderData = profitOrders.value.map(o => [
-            `ORD-${o.orderId}`,
-            `Rp ${parseInt(o.revenue).toLocaleString()}`,
+            `${o.order_code}`,
+            `Rp ${parseInt(o.total_price).toLocaleString()}`,
             `Rp ${parseInt(o.cogs).toLocaleString()}`,
-            `Rp ${parseInt(o.laborCost).toLocaleString()}`,
-            `Rp ${parseInt(o.netProfit).toLocaleString()}`
+            `Rp ${parseInt(o.labor_cost).toLocaleString()}`,
+            `Rp ${parseInt(o.net_profit).toLocaleString()}`
         ]);
         
         (doc as any).autoTable({

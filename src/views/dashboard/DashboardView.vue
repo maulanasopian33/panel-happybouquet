@@ -16,7 +16,7 @@ import {
     MoreHorizontal,
     AlertTriangle
 } from 'lucide-vue-next'
-const { summary, fetchFundsSummary, loading: financeLoading } = useFinance();
+const { summary, fetchFundsSummary, loading: financeLoading, profitOrders, totalProfitOrders, fetchOrdersProfitList } = useFinance();
 const { orders, fetchOrders, loading: ordersLoading } = useOrder();
 const { lowStockMaterials, fetchMaterials } = useInventory();
 
@@ -70,53 +70,75 @@ const statusColors: any = {
     'cancelled': 'text-rose-700 bg-rose-50 border-rose-200',
 }
 
-const topProducts = [
-    { id: 1, name: 'Rose Deluxe Bouquet', sales: 124, revenue: 'Rp 12.4 jt', trend: '+12%' },
-    { id: 2, name: 'Sunflower Sunshine', sales: 98, revenue: 'Rp 8.2 jt', trend: '+5%' },
-    { id: 3, name: 'Tulip Paradise', sales: 85, revenue: 'Rp 7.5 jt', trend: '+8%' },
-]
+const topProducts = computed(() => {
+  const grouped = new Map<string, { name: string; sales: number; revenue: number; trend: string }>();
 
-const chartOptions = {
+  for (const order of profitOrders.value) {
+    const name = order.product_name || `Order ${order.order_code}`;
+    const entry = grouped.get(name) || { name, sales: 0, revenue: 0, trend: '' };
+    entry.sales += 1;
+    entry.revenue += parseInt(order.total_price) || 0;
+    grouped.set(name, entry);
+  }
+
+  const sorted = Array.from(grouped.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 3);
+  const maxRevenue = sorted[0]?.revenue || 0;
+
+  return sorted.map((p) => ({
+    ...p,
+    revenue: `Rp ${p.revenue.toLocaleString()}`,
+    trend: maxRevenue > 0 && p.revenue > 0 ? `+${Math.round((p.revenue / maxRevenue) * 100)}%` : '-',
+  }));
+})
+
+const chartOptions = computed(() => {
+  const dates = profitOrders.value.map((o: any) => {
+    const d = new Date(o.created_at);
+    return `${d.getDate()}/${d.getMonth() + 1}`;
+  });
+  return {
     chart: {
-        type: 'area' as const,
-        fontFamily: 'Inter, sans-serif',
-        toolbar: { show: false },
-        zoom: { enabled: false }
+      type: 'area' as const,
+      fontFamily: 'Inter, sans-serif',
+      toolbar: { show: false },
+      zoom: { enabled: false }
     },
     colors: ['#f43f5e'],
     fill: {
-        type: 'gradient',
-        gradient: {
-            shadeIntensity: 1,
-            opacityFrom: 0.4,
-            opacityTo: 0.05,
-            stops: [0, 100]
-        }
+      type: 'gradient',
+      gradient: {
+        shadeIntensity: 1,
+        opacityFrom: 0.4,
+        opacityTo: 0.05,
+        stops: [0, 100]
+      }
     },
     dataLabels: { enabled: false },
     stroke: { curve: 'smooth' as const, width: 3 },
     xaxis: {
-        categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        axisBorder: { show: false },
-        axisTicks: { show: false },
-        labels: { style: { colors: '#94a3b8' } }
+      categories: dates,
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+      labels: { style: { colors: '#94a3b8' } }
     },
     yaxis: {
-        labels: { style: { colors: '#94a3b8' }, formatter: (value: number) => `Rp ${value / 1000}k` }
+      labels: { style: { colors: '#94a3b8' }, formatter: (value: number) => `Rp ${value.toLocaleString()}` }
     },
     grid: { borderColor: '#f1f5f9', strokeDashArray: 4 },
     theme: { mode: 'light' as const }
-};
+  };
+});
 
-const chartSeries = [{
-    name: 'Revenue',
-    data: [1200000, 2100000, 1800000, 3200000, 2800000, 4500000, 3900000]
-}];
+const chartSeries = computed(() => {
+  const values = [...profitOrders.value].map((o: any) => parseInt(o.net_profit) || 0).reverse();
+  return [{ name: 'Revenue', data: values }];
+});
 
 onMounted(async () => {
     fetchMaterials();
     fetchFundsSummary();
     fetchOrders();
+    fetchOrdersProfitList(1, 12, false);
 });
 </script>
 
@@ -260,7 +282,7 @@ onMounted(async () => {
             </div>
             <div class="p-8">
                 <ul class="space-y-7">
-                    <li v-for="product in topProducts" :key="product.id" class="flex items-center group cursor-pointer">
+                    <li v-for="product in topProducts" :key="product.name" class="flex items-center group cursor-pointer">
                         <div class="flex-shrink-0 relative">
                             <div class="h-16 w-16 rounded-2xl bg-linear-to-br from-rose-50 to-pink-50 flex items-center justify-center text-3xl shadow-sm border border-rose-100/50 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">💐</div>
                             <div class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow-sm">
