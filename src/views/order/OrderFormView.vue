@@ -32,7 +32,7 @@
                   <select v-model="form.product_id" @change="checkStock" class="w-full px-4 py-3 border rounded-xl bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none transition-all" :class="{'border-amber-500 ring-2 ring-amber-500/20': stockWarning}">
                       <option value="0" disabled>Select Product...</option>
                       <option v-for="p in activeProducts" :key="p.id" :value="p.id">
-                          {{ p.name }} — Rp {{ parseInt(p.price).toLocaleString() }}
+                          {{ p.name }} — Rp {{ Number(p.price || 0).toLocaleString() }}
                       </option>
                   </select>
                   <!-- Stock Warning -->
@@ -118,7 +118,7 @@ onMounted(async () => {
         fetchMaterials()
     ]);
     // Preselect if any exist for faster UX
-    if (customers.value.length > 0) form.customer_id = customers.value[0].id;
+    if (customers.value.length > 0) form.customer_id = Number(customers.value[0]?.id || 0);
     loading.value = false;
 });
 
@@ -178,7 +178,7 @@ const submitOrder = async () => {
             quantity: Number(form.quantity),
             notes: form.notes
         });
-        toast.success(`Order for ${customers.value.find(c => c.id === form.customer_id)?.name} created!`);
+        toast.success(`Order for ${customers.value.find(c => String(c.id) === String(form.customer_id))?.name} created!`);
         router.push('/orders');
     } catch (error: any) {
         toast.error(error.message || 'Gagal membuat order');

@@ -69,7 +69,7 @@
 import { ref } from 'vue';
 import VideoUploader from '../../components/tiktok/VideoUploader.vue';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 const caption = ref('');
 const selectedFile = ref<File | null>(null);
@@ -97,14 +97,12 @@ const submitPost = async () => {
   uploadProgress.value = 0;
 
   try {
-    const token = localStorage.getItem('token');
-    
     await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', `${API_URL}/tiktok/user/publish`);
-      if (token) {
-        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      }
+      // Cookie httpOnly + proteksi CSRF backend (X-Requested-With)
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
       
       xhr.upload.addEventListener('progress', (event) => {
         if (event.lengthComputable) {

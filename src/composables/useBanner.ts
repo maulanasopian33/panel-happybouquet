@@ -1,27 +1,15 @@
 import { ref } from 'vue';
 import type { HeroBanner } from '@/types/banner';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiFetch, apiJson } from '@/lib/apiFetch';
 
 export function useBanner() {
     const banners = ref<HeroBanner[]>([]);
     const loading = ref(false);
 
-    const getHeaders = () => {
-        const token = localStorage.getItem('token');
-        const headers: Record<string, string> = {
-            'Content-Type': 'application/json'
-        };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        return headers;
-    };
-
     const fetchBanners = async () => {
         loading.value = true;
         try {
-            const response = await fetch(`${API_URL}/banners`, {
-                headers: getHeaders()
-            });
+            const response = await apiJson('/banners');
             const data = await response.json();
             if (data.status) {
                 banners.value = data.data;
@@ -36,18 +24,13 @@ export function useBanner() {
     const addBanner = async (formData: FormData) => {
         loading.value = true;
         try {
-            const token = localStorage.getItem('token');
-            const headers: any = {};
-            if (token) headers['Authorization'] = `Bearer ${token}`;
-
-            const response = await fetch(`${API_URL}/banners`, {
+            const response = await apiFetch('/banners', {
                 method: 'POST',
-                headers,
                 body: formData
             });
             const data = await response.json();
             if (!data.status) throw new Error(data.message);
-            
+
             await fetchBanners();
             return data.data;
         } catch (error) {
@@ -61,18 +44,13 @@ export function useBanner() {
     const updateBanner = async (id: number, formData: FormData) => {
         loading.value = true;
         try {
-            const token = localStorage.getItem('token');
-            const headers: any = {};
-            if (token) headers['Authorization'] = `Bearer ${token}`;
-
-            const response = await fetch(`${API_URL}/banners/${id}`, {
+            const response = await apiFetch(`/banners/${id}`, {
                 method: 'PUT',
-                headers,
                 body: formData
             });
             const data = await response.json();
             if (!data.status) throw new Error(data.message);
-            
+
             await fetchBanners();
         } catch (error) {
             console.error('Failed updating banner', error);
@@ -84,9 +62,8 @@ export function useBanner() {
     const deleteBanner = async (id: number) => {
         loading.value = true;
         try {
-            await fetch(`${API_URL}/banners/${id}`, {
-                method: 'DELETE',
-                headers: getHeaders()
+            await apiJson(`/banners/${id}`, {
+                method: 'DELETE'
             });
             await fetchBanners();
         } catch (error) {

@@ -1,26 +1,16 @@
 import { ref } from 'vue';
 import type { OrderChannel, OrderChannelInput, ProductChannelEntry } from '@/types/orderChannel';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiJson } from '@/lib/apiFetch';
 
 export function useOrderChannel() {
   const channels = ref<OrderChannel[]>([]);
   const loading = ref(false);
 
-  const getHeaders = () => {
-    const token = localStorage.getItem('token');
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-  };
-
   const fetchChannels = async (activeOnly = false) => {
     loading.value = true;
     try {
-      const url = activeOnly
-        ? `${API_URL}/channels?active=true`
-        : `${API_URL}/channels`;
-      const res = await fetch(url, { headers: getHeaders() });
+      const url = activeOnly ? '/channels?active=true' : '/channels';
+      const res = await apiJson(url);
       const data = await res.json();
       if (data.status) channels.value = data.data;
     } catch (err) {
@@ -33,9 +23,8 @@ export function useOrderChannel() {
   const createChannel = async (input: OrderChannelInput) => {
     loading.value = true;
     try {
-      const res = await fetch(`${API_URL}/channels`, {
+      const res = await apiJson('/channels', {
         method: 'POST',
-        headers: getHeaders(),
         body: JSON.stringify(input),
       });
       const data = await res.json();
@@ -53,9 +42,8 @@ export function useOrderChannel() {
   const updateChannel = async (id: number, input: Partial<OrderChannelInput>) => {
     loading.value = true;
     try {
-      const res = await fetch(`${API_URL}/channels/${id}`, {
+      const res = await apiJson(`/channels/${id}`, {
         method: 'PUT',
-        headers: getHeaders(),
         body: JSON.stringify(input),
       });
       const data = await res.json();
@@ -73,9 +61,8 @@ export function useOrderChannel() {
   const deleteChannel = async (id: number) => {
     loading.value = true;
     try {
-      const res = await fetch(`${API_URL}/channels/${id}`, {
+      const res = await apiJson(`/channels/${id}`, {
         method: 'DELETE',
-        headers: getHeaders(),
       });
       const data = await res.json();
       if (!data.status) throw new Error(data.message);
@@ -89,9 +76,8 @@ export function useOrderChannel() {
   };
 
   const setProductChannels = async (productId: string | number, entries: ProductChannelEntry[]) => {
-    const res = await fetch(`${API_URL}/products/${productId}/channels`, {
+    const res = await apiJson(`/products/${productId}/channels`, {
       method: 'POST',
-      headers: getHeaders(),
       body: JSON.stringify(entries),
     });
     const data = await res.json();

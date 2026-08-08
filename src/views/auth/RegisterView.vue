@@ -163,7 +163,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { Flower, Mail, Lock, UserPlus, Loader2, User, Shield, Phone, MapPin } from 'lucide-vue-next'
-import { authService } from '../services/authService'
+import { authService } from '@/services/authService'
 
 const router = useRouter()
 const isLoading = ref(false)

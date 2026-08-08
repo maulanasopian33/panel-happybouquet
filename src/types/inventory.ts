@@ -9,6 +9,7 @@ export interface Material {
   stock: number;
   minStock: number;
   lastUpdated?: string;
+  photo?: string;
 }
 
 export type MaterialInput = Omit<Material, 'id' | 'lastUpdated'>;

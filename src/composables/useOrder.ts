@@ -1,27 +1,15 @@
 import { ref } from 'vue';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiJson } from '@/lib/apiFetch';
 
 export function useOrder() {
   const orders = ref<any[]>([]);
   const loading = ref(false);
   const totalOrders = ref(0);
 
-  const getHeaders = () => {
-    const token = localStorage.getItem('token');
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json'
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-  };
-
   const fetchOrders = async (page = 1, limit = 20) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders?page=${page}&limit=${limit}`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/orders?page=${page}&limit=${limit}`);
       const data = await response.json();
       if (data.status) {
         orders.value = data.data.orders;
@@ -37,9 +25,8 @@ export function useOrder() {
   const createOrder = async (orderData: { customer_id: number; product_id: number; quantity: number; notes?: string }) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders`, {
+      const response = await apiJson('/orders', {
         method: 'POST',
-        headers: getHeaders(),
         body: JSON.stringify(orderData)
       });
       const data = await response.json();
@@ -57,9 +44,8 @@ export function useOrder() {
   const confirmPayment = async (orderId: number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders/${orderId}/confirm-payment`, {
-        method: 'PATCH',
-        headers: getHeaders()
+      const response = await apiJson(`/orders/${orderId}/confirm-payment`, {
+        method: 'PATCH'
       });
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
@@ -76,9 +62,8 @@ export function useOrder() {
   const payWorkerFees = async (orderId: number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders/${orderId}/pay-worker-fees`, {
-        method: 'PATCH',
-        headers: getHeaders()
+      const response = await apiJson(`/orders/${orderId}/pay-worker-fees`, {
+        method: 'PATCH'
       });
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
@@ -95,9 +80,7 @@ export function useOrder() {
   const calculateProfit = async (orderId: number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders/${orderId}/profit`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/orders/${orderId}/profit`);
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
       return data.data;
@@ -112,9 +95,8 @@ export function useOrder() {
   const allocateProfit = async (orderId: number, allocations: { fund_account_id: number; amount: number }[]) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders/${orderId}/allocate-profit`, {
+      const response = await apiJson(`/orders/${orderId}/allocate-profit`, {
         method: 'POST',
-        headers: getHeaders(),
         body: JSON.stringify({ allocations })
       });
       const data = await response.json();
@@ -131,9 +113,7 @@ export function useOrder() {
   const getOrderById = async (orderId: number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders/${orderId}`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/orders/${orderId}`);
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
       return data.data;
@@ -148,9 +128,8 @@ export function useOrder() {
   const updateOrderStatus = async (orderId: number, status: 'in_production' | 'completed' | 'cancelled') => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/orders/${orderId}/status`, {
+      const response = await apiJson(`/orders/${orderId}/status`, {
         method: 'PATCH',
-        headers: getHeaders(),
         body: JSON.stringify({ status })
       });
       const data = await response.json();

@@ -219,6 +219,7 @@ const saveChanges = async () => {
 
 const addMaterialToRecipe = () => {
     if (!selectedMaterialId.value || materialQty.value <= 0) return;
+    if (!form.recipe) form.recipe = [];
     const existing = form.recipe.find(r => r.materialId === selectedMaterialId.value);
     if (existing) {
         existing.quantity += materialQty.value;
@@ -230,10 +231,13 @@ const addMaterialToRecipe = () => {
 };
 
 const removeMaterial = (index: number) => {
-    form.recipe.splice(index, 1);
+    if (form.recipe) {
+        form.recipe.splice(index, 1);
+    }
 };
 
-const getStatusColor = (status: string) => {
+const getStatusColor = (status?: string) => {
+    if (!status) return 'bg-gray-100 text-gray-600 border-gray-200';
     switch(status) {
         case 'active': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
         case 'draft': return 'bg-amber-100 text-amber-700 border-amber-200';
@@ -274,7 +278,7 @@ const getStatusColor = (status: string) => {
                     <div class="relative z-10 text-center">
                         <label class="block w-48 h-48 mx-auto rounded-2xl overflow-hidden shadow-lg border-4 border-white mb-6 group cursor-pointer relative">
                              <input type="file" accept="image/*" @change="handleImageUpload" class="hidden">
-                             <img :src="form.images[0] || 'https://via.placeholder.com/400'" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                             <img :src="form.images?.[0] || 'https://via.placeholder.com/400'" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
                              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white font-medium text-sm">
                                 <ImageIcon class="w-6 h-6 mb-1" />
                                 Change Image
@@ -465,7 +469,7 @@ const getStatusColor = (status: string) => {
                                     </div>
                                 </div>
                                 
-                                <div v-if="form.recipe.length === 0" class="text-center py-10 text-gray-400">
+                                <div v-if="!form.recipe || form.recipe.length === 0" class="text-center py-10 text-gray-400">
                                     <Package class="w-12 h-12 mx-auto mb-2 opacity-20" />
                                     <p class="text-sm">No materials added yet.</p>
                                 </div>

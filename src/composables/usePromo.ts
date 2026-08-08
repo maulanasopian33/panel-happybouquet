@@ -1,27 +1,15 @@
 import { ref, computed } from 'vue';
 import type { Promo, PromoInput } from '@/types/promo';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiJson } from '@/lib/apiFetch';
 
 export function usePromo() {
     const promos = ref<Promo[]>([]);
     const loading = ref(false);
 
-    const getHeaders = () => {
-        const token = localStorage.getItem('token');
-        const headers: Record<string, string> = {
-            'Content-Type': 'application/json'
-        };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        return headers;
-    };
-
     const fetchPromos = async () => {
         loading.value = true;
         try {
-            const response = await fetch(`${API_URL}/promos`, {
-                headers: getHeaders()
-            });
+            const response = await apiJson('/promos');
             const data = await response.json();
             if (data.status) {
                 promos.value = data.data;
@@ -36,14 +24,13 @@ export function usePromo() {
     const addPromo = async (input: PromoInput) => {
         loading.value = true;
         try {
-            const response = await fetch(`${API_URL}/promos`, {
+            const response = await apiJson('/promos', {
                 method: 'POST',
-                headers: getHeaders(),
                 body: JSON.stringify(input)
             });
             const data = await response.json();
             if (!data.status) throw new Error(data.message);
-            
+
             await fetchPromos();
             return data.data;
         } catch (error) {
@@ -57,14 +44,13 @@ export function usePromo() {
     const updatePromo = async (id: string, updates: Partial<PromoInput>) => {
         loading.value = true;
         try {
-            const response = await fetch(`${API_URL}/promos/${id}`, {
+            const response = await apiJson(`/promos/${id}`, {
                 method: 'PUT',
-                headers: getHeaders(),
                 body: JSON.stringify(updates)
             });
             const data = await response.json();
             if (!data.status) throw new Error(data.message);
-            
+
             await fetchPromos();
         } catch (error) {
             console.error('Failed updating promo', error);
@@ -76,9 +62,8 @@ export function usePromo() {
     const deletePromo = async (id: string) => {
         loading.value = true;
         try {
-            await fetch(`${API_URL}/promos/${id}`, {
-                method: 'DELETE',
-                headers: getHeaders()
+            await apiJson(`/promos/${id}`, {
+                method: 'DELETE'
             });
             await fetchPromos();
         } catch (error) {

@@ -1,6 +1,5 @@
 import { ref } from 'vue';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiJson } from '@/lib/apiFetch';
 
 export function useFinance() {
   const funds = ref<any[]>([]);
@@ -12,21 +11,10 @@ export function useFinance() {
   const totalProfitOrders = ref(0);
   const currentProfitPage = ref(1);
 
-  const getHeaders = () => {
-    const token = localStorage.getItem('token');
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json'
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-  };
-
   const fetchFundsSummary = async () => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/reports/summary`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson('/reports/summary');
       const data = await response.json();
       if (data.status) {
         summary.value = data.data;
@@ -42,9 +30,7 @@ export function useFinance() {
   const fetchTransactions = async (fundId: number, page = 1, limit = 20) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/financial/funds/${fundId}/transactions?page=${page}&limit=${limit}`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/financial/funds/${fundId}/transactions?page=${page}&limit=${limit}`);
       const data = await response.json();
       if (data.status) {
         transactions.value = data.data.transactions;
@@ -60,21 +46,19 @@ export function useFinance() {
   const fetchOrdersProfitList = async (page = 1, limit = 10, append = false) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/reports/orders?page=${page}&limit=${limit}`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/reports/orders?page=${page}&limit=${limit}`);
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
-      
+
       if (append) {
         profitOrders.value = [...profitOrders.value, ...data.data.orders];
       } else {
         profitOrders.value = data.data.orders;
       }
-      
+
       totalProfitOrders.value = data.data.total;
       currentProfitPage.value = page;
-      
+
       return data.data;
     } catch (error) {
       console.error('Error fetching orders profit list:', error);
@@ -87,9 +71,7 @@ export function useFinance() {
   const fetchOrderFinancialReport = async (orderId: number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/reports/orders/${orderId}`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/reports/orders/${orderId}`);
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
       return data.data;
@@ -103,9 +85,7 @@ export function useFinance() {
   const fetchBalanceSheet = async () => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/reports/balance-sheet`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson('/reports/balance-sheet');
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
       return data.data;
@@ -120,9 +100,8 @@ export function useFinance() {
   const createTransaction = async (data: any) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/financial/transactions`, {
+      const response = await apiJson('/financial/transactions', {
         method: 'POST',
-        headers: getHeaders(),
         body: JSON.stringify(data)
       });
       const resData = await response.json();
@@ -136,9 +115,8 @@ export function useFinance() {
   const updateTransaction = async (id: number, data: any) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/financial/transactions/${id}`, {
+      const response = await apiJson(`/financial/transactions/${id}`, {
         method: 'PATCH',
-        headers: getHeaders(),
         body: JSON.stringify(data)
       });
       const resData = await response.json();
@@ -152,9 +130,8 @@ export function useFinance() {
   const deleteTransaction = async (id: number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/financial/transactions/${id}`, {
-        method: 'DELETE',
-        headers: getHeaders()
+      const response = await apiJson(`/financial/transactions/${id}`, {
+        method: 'DELETE'
       });
       const resData = await response.json();
       if (!resData.status) throw new Error(resData.message);

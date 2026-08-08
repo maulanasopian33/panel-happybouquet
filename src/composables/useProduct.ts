@@ -2,28 +2,16 @@ import { ref } from 'vue';
 import type { Product, ProductInput } from '@/types/product';
 import type { Material } from '@/types/inventory';
 import { useOrderChannel } from '@/composables/useOrderChannel';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiFetch, apiJson } from '@/lib/apiFetch';
 
 export function useProduct() {
   const products = ref<Product[]>([]);
   const loading = ref(false);
 
-  const getHeaders = () => {
-    const token = localStorage.getItem('token');
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json'
-    };
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-  };
-
   const fetchProducts = async () => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/products`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson('/products');
       const data = await response.json();
       if (data.status) {
         products.value = data.data;
@@ -38,9 +26,7 @@ export function useProduct() {
   const fetchProductById = async (id: string | number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/products/${id}`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/products/${id}`);
       const data = await response.json();
       if (data.status) {
         return data.data as Product;
@@ -59,7 +45,7 @@ export function useProduct() {
     try {
       // 1. Create Product
       let fetchOptions: RequestInit = {};
-      
+
       if (input.photo) {
         const formData = new FormData();
         formData.append('name', input.name);
@@ -72,20 +58,14 @@ export function useProduct() {
            formData.append('preorder_duration', input.preorder_duration.toString());
         }
         formData.append('photo', input.photo);
-        
-        const token = localStorage.getItem('token');
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        
+
         fetchOptions = {
           method: 'POST',
-          headers, // FormData handles Content-Type
           body: formData
         };
       } else {
         fetchOptions = {
           method: 'POST',
-          headers: getHeaders(),
           body: JSON.stringify({
             name: input.name,
             description: input.description,
@@ -98,19 +78,19 @@ export function useProduct() {
         };
       }
 
-      const prodRes = await fetch(`${API_URL}/products`, fetchOptions);
+      const prodRes = await apiFetch('/products', fetchOptions);
       const prodData = await prodRes.json();
-      
+
       if (!prodData.status) throw new Error(prodData.message);
-      
+
       const newProduct = prodData.data;
 
       // 2. Format & Submit Cost Templates (Recipe + Labor)
       const templates: any[] = [];
-      
+
       // -- Materials --
       if (input.recipe && input.recipe.length > 0) {
-          const matRes = await fetch(`${API_URL}/materials`, { headers: getHeaders() });
+          const matRes = await apiJson('/materials');
           const matData = await matRes.json();
           const materials: Material[] = matData.data || [];
 
@@ -125,7 +105,7 @@ export function useProduct() {
               }
           }
       }
-      
+
       // -- Labor --
       if (input.laborCost > 0) {
          templates.push({
@@ -136,9 +116,8 @@ export function useProduct() {
       }
 
       if (templates.length > 0) {
-         await fetch(`${API_URL}/products/${newProduct.id}/cost-templates`, {
+         await apiJson(`/products/${newProduct.id}/cost-templates`, {
             method: 'POST',
-            headers: getHeaders(),
             body: JSON.stringify(templates)
          });
       }
@@ -163,9 +142,7 @@ export function useProduct() {
   const getCostTemplates = async (id: number) => {
     loading.value = true;
     try {
-      const response = await fetch(`${API_URL}/products/${id}/cost-templates`, {
-        headers: getHeaders()
-      });
+      const response = await apiJson(`/products/${id}/cost-templates`);
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
       return data.data;
@@ -181,7 +158,7 @@ export function useProduct() {
     loading.value = true;
     try {
       let fetchOptions: RequestInit = {};
-      
+
       if (updates.photo) {
         const formData = new FormData();
         if (updates.name) formData.append('name', updates.name);
@@ -194,20 +171,14 @@ export function useProduct() {
            formData.append('preorder_duration', updates.preorder_duration.toString());
         }
         formData.append('photo', updates.photo);
-        
-        const token = localStorage.getItem('token');
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        
+
         fetchOptions = {
           method: 'PUT',
-          headers,
           body: formData
         };
       } else {
         fetchOptions = {
           method: 'PUT',
-          headers: getHeaders(),
           body: JSON.stringify({
             name: updates.name,
             description: updates.description,
@@ -220,13 +191,13 @@ export function useProduct() {
         };
       }
 
-      await fetch(`${API_URL}/products/${id}`, fetchOptions);
+      await apiFetch(`/products/${id}`, fetchOptions);
 
       // 2. Update Cost Templates
       const templates: any[] = [];
-      
+
       if (updates.recipe && updates.recipe.length > 0) {
-          const matRes = await fetch(`${API_URL}/materials`, { headers: getHeaders() });
+          const matRes = await apiJson('/materials');
           const matData = await matRes.json();
           const materials: Material[] = matData.data || [];
 
@@ -241,7 +212,7 @@ export function useProduct() {
               }
           }
       }
-      
+
       if (updates.laborCost && updates.laborCost > 0) {
          templates.push({
             name: 'Labor / Service Fee',
@@ -251,9 +222,8 @@ export function useProduct() {
       }
 
       if (templates.length > 0) {
-         await fetch(`${API_URL}/products/${id}/cost-templates`, {
+         await apiJson(`/products/${id}/cost-templates`, {
             method: 'POST',
-            headers: getHeaders(),
             body: JSON.stringify(templates)
          });
       }
@@ -292,9 +262,8 @@ export function useProduct() {
   const deleteProduct = async (id: number | string) => {
       loading.value = true;
       try {
-          const response = await fetch(`${API_URL}/products/${id}`, {
-              method: 'DELETE',
-              headers: getHeaders()
+          const response = await apiJson(`/products/${id}`, {
+              method: 'DELETE'
           });
           const data = await response.json();
           if (!data.status) throw new Error(data.message);

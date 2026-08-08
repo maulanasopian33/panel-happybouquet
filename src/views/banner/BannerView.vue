@@ -14,7 +14,7 @@ import {
 
 const { banners, loading, fetchBanners, addBanner, updateBanner, deleteBanner } = useBanner();
 
-const API_BASE = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000';
+const API_BASE = import.meta.env.VITE_API_URL?.replace(/\/api$/, '') || '';
 
 const showModal = ref(false);
 const isEditing = ref(false);
@@ -62,25 +62,7 @@ const handleFileChange = (e: Event) => {
     }
 };
 
-const handleSave = async () => {
-    try {
-        const formData = new FormData();
-        formData.append('title', form.value.title);
-        formData.append('link', form.value.link);
-        formData.append('order', form.value.order.toString());
-        if (form.value.image) {
-            formData.append('photo', form.value.image);
-        }
-
-        if (isEditing.value && selectedCategoryId.value) { // wait, i copied from Category, should be selectedBannerId
-            // Fixed below
-        }
-        
-        // Let's rewrite the logic inside handleSave for clarity
-    } catch (error) {
-        // ...
-    }
-};
+// Save actions are handled by saveAction below
 
 // Re-writing handleSave properly
 const saveAction = async () => {

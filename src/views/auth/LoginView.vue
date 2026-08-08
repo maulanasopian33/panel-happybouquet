@@ -100,7 +100,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Flower, Mail, Lock, LogIn, Loader2 } from 'lucide-vue-next'
-import { authService } from '../services/authService'
+import { useAuth } from '@/composables/auth/useAuth'
 import { useToast } from '@/composables/useToast'
 
 const email = ref('')
@@ -108,16 +108,15 @@ const password = ref('')
 const isLoading = ref(false)
 const router = useRouter()
 const toast = useToast()
+const { login } = useAuth()
 
 const handleLogin = async () => {
     isLoading.value = true
     try {
-        const data = await authService.login({
+        const data = await login({
             email: email.value,
             password: password.value
         })
-        localStorage.setItem('token', data.token)
-        localStorage.setItem('user', JSON.stringify(data.user))
         
         toast.success(`Welcome back, ${data.user.name}!`);
         router.push('/')

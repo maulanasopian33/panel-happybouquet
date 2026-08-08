@@ -19,7 +19,7 @@ import {
 } from 'lucide-vue-next';
 
 const { channels, loading, fetchChannels, createChannel, updateChannel, deleteChannel } = useOrderChannel();
-const { showToast } = useToast();
+const toast = useToast();
 
 // Modal State
 const showModal = ref(false);
@@ -82,14 +82,14 @@ const handleSave = async () => {
   try {
     if (isEditing.value && editingId.value !== null) {
       await updateChannel(editingId.value, form.value);
-      showToast('Platform berhasil diperbarui', 'success');
+      toast.success('Platform berhasil diperbarui');
     } else {
       await createChannel(form.value);
-      showToast('Platform baru berhasil ditambahkan', 'success');
+      toast.success('Platform baru berhasil ditambahkan');
     }
     closeModal();
   } catch (err: any) {
-    showToast(err.message || 'Terjadi kesalahan', 'error');
+    toast.error(err.message || 'Terjadi kesalahan');
   } finally {
     saving.value = false;
   }
@@ -98,9 +98,9 @@ const handleSave = async () => {
 const handleToggleActive = async (channel: OrderChannel) => {
   try {
     await updateChannel(channel.id, { is_active: !channel.is_active });
-    showToast(`Platform ${!channel.is_active ? 'diaktifkan' : 'dinonaktifkan'}`, 'success');
+    toast.success(`Platform ${!channel.is_active ? 'diaktifkan' : 'dinonaktifkan'}`);
   } catch (err: any) {
-    showToast(err.message || 'Gagal mengubah status', 'error');
+    toast.error(err.message || 'Gagal mengubah status');
   }
 };
 
@@ -108,9 +108,9 @@ const handleDelete = async (channel: OrderChannel) => {
   if (!confirm(`Hapus platform "${channel.name}"? Tindakan ini tidak dapat dibatalkan.`)) return;
   try {
     await deleteChannel(channel.id);
-    showToast('Platform berhasil dihapus', 'success');
+    toast.success('Platform berhasil dihapus');
   } catch (err: any) {
-    showToast(err.message || 'Gagal menghapus', 'error');
+    toast.error(err.message || 'Gagal menghapus');
   }
 };
 

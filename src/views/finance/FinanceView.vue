@@ -25,13 +25,13 @@
     <!-- Summary Metrics -->
     <div v-if="summary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       <div v-for="(val, key) in summaryMetrics" :key="key" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4 hover:shadow-md transition-shadow">
-        <div :class="`p-4 rounded-xl ${val.color} bg-opacity-10 text-${val.color.replace('bg-', '')}`">
-          <component :is="val.icon" class="w-6 h-6" />
+        <div :class="`p-4 rounded-xl ${val?.color || ''} bg-opacity-10 text-${(val?.color || '').replace('bg-', '')}`">
+          <component :is="val?.icon" class="w-6 h-6" />
         </div>
         <div>
-          <p class="text-sm font-medium text-gray-500">{{ val.label }}</p>
+          <p class="text-sm font-medium text-gray-500">{{ val?.label }}</p>
           <div class="flex items-baseline space-x-2">
-            <h3 class="text-2xl font-bold text-gray-900">Rp {{ val.value.toLocaleString() }}</h3>
+            <h3 class="text-2xl font-bold text-gray-900">Rp {{ val?.value?.toLocaleString() }}</h3>
           </div>
         </div>
       </div>

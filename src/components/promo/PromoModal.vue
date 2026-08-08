@@ -17,8 +17,8 @@ const form = ref<PromoInput>({
     type: 'percentage',
     value: 0,
     minOrderAmount: 0,
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date().toISOString().split('T')[0],
+    startDate: new Date().toISOString().split('T')[0] || '',
+    endDate: new Date().toISOString().split('T')[0] || '',
     status: 'active'
 });
 
@@ -31,8 +31,8 @@ watch(() => props.promoToEdit, (newVal) => {
             type: newVal.type ?? 'percentage',
             value: newVal.value ?? 0,
             minOrderAmount: newVal.minOrderAmount ?? 0,
-            startDate: (newVal.startDate ?? new Date().toISOString()).split('T')[0],
-            endDate: (newVal.endDate ?? new Date().toISOString()).split('T')[0],
+            startDate: (newVal.startDate ?? new Date().toISOString()).split('T')[0] || '',
+            endDate: (newVal.endDate ?? new Date().toISOString()).split('T')[0] || '',
             status: newVal.status ?? 'active'
         };
     } else {
@@ -43,8 +43,8 @@ watch(() => props.promoToEdit, (newVal) => {
             type: 'percentage',
             value: 0,
             minOrderAmount: 0,
-            startDate: new Date().toISOString().split('T')[0],
-            endDate: new Date().toISOString().split('T')[0],
+            startDate: new Date().toISOString().split('T')[0] || '',
+            endDate: new Date().toISOString().split('T')[0] || '',
             status: 'active'
         };
     }

@@ -56,8 +56,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { apiJson } from '@/lib/apiFetch';
 
 const loading = ref(true);
 const isConnecting = ref(false);
@@ -79,13 +78,8 @@ const formatDate = (dateString: string) => {
 const fetchStatus = async () => {
   try {
     loading.value = true;
-    const token = localStorage.getItem('token');
-    const response = await fetch(`${API_URL}/tiktok/admin/status`, {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    });
-    
+    const response = await apiJson('/tiktok/admin/status');
+
     if (response.ok) {
       const data = await response.json();
       if (data.success) {
@@ -102,13 +96,8 @@ const fetchStatus = async () => {
 const connectTiktok = async () => {
   try {
     isConnecting.value = true;
-    const token = localStorage.getItem('token');
-    const response = await fetch(`${API_URL}/tiktok/admin/connect`, {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    });
-    
+    const response = await apiJson('/tiktok/admin/connect');
+
     if (response.ok) {
       const data = await response.json();
       if (data.success && data.url) {
@@ -126,7 +115,7 @@ const connectTiktok = async () => {
 
 onMounted(() => {
   fetchStatus();
-  
+
   // Check if returning from mock callback
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('mock_callback') === 'true') {
@@ -136,15 +125,10 @@ onMounted(() => {
 
 const handleMockCallback = async () => {
   try {
-    const token = localStorage.getItem('token');
-    const response = await fetch(`${API_URL}/tiktok/admin/callback`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
+    const response = await apiJson('/tiktok/admin/callback', {
+      method: 'POST'
     });
-    
+
     if (response.ok) {
       // Remove query param
       window.history.replaceState({}, document.title, window.location.pathname);

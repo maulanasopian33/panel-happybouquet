@@ -12,7 +12,7 @@ describe('useInventory', () => {
   });
 
   it('fetchMaterials should fetch data and update state', async () => {
-    const mockMaterials = [{ id: 1, name: 'Rose', stock: 10, minStock: 5 }];
+    const mockMaterials = [{ id: 1, name: 'Rose', stock: 10, min_stock: 5, price_per_unit: 15000, photo_url: '/public/uploads/materials/rose.jpg' }];
     (global.fetch as any).mockResolvedValue({
       json: () => Promise.resolve({ status: true, data: mockMaterials })
     });
@@ -25,7 +25,18 @@ describe('useInventory', () => {
     
     await fetchPromise;
     
-    expect(materials.value).toEqual(mockMaterials);
+    // Composable memetakan respons snake_case API ke camelCase (field asli tetap dipertahankan via spread)
+    expect(materials.value).toEqual([{
+      id: 1,
+      name: 'Rose',
+      stock: 10,
+      min_stock: 5,
+      price_per_unit: 15000,
+      photo_url: '/public/uploads/materials/rose.jpg',
+      minStock: 5,
+      pricePerUnit: 15000,
+      photo: '/public/uploads/materials/rose.jpg'
+    }]);
     expect(loading.value).toBe(false);
   });
 

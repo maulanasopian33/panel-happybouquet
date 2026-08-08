@@ -14,7 +14,9 @@ import {
     Flower,
     Scissors,
     Gift,
-    Layers
+    Layers,
+    Image as ImageIcon,
+    Upload
 } from 'lucide-vue-next';
 
 // Setup
@@ -25,8 +27,17 @@ const searchQuery = ref('');
 const isModalOpen = ref(false);
 const editingItem = ref<Material | null>(null);
 
+const API_URL = import.meta.env.VITE_API_URL || '/api';
+const BASE_URL = API_URL.replace(/\/api$/, '');
+
+const getImageUrl = (path?: string) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+};
+
 // Form
-const form = ref<MaterialInput>({
+const form = ref<Omit<MaterialInput, 'photo'> & { photo?: File | string }>({
     name: '',
     category: 'flower',
     unit: 'pcs',
@@ -34,6 +45,15 @@ const form = ref<MaterialInput>({
     stock: 0,
     minStock: 5
 });
+const photoPreview = ref<string | null>(null);
+
+const handlePhotoChange = (e: Event) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) {
+        form.value.photo = file;
+        photoPreview.value = URL.createObjectURL(file);
+    }
+};
 
 onMounted(() => {
     fetchMaterials();
@@ -69,24 +89,33 @@ const filteredMaterials = computed(() => {
 const openAddModal = () => {
     editingItem.value = null;
     form.value = { name: '', category: 'flower', unit: 'pcs', pricePerUnit: 0, stock: 0, minStock: 5 };
+    photoPreview.value = null;
     isModalOpen.value = true;
 };
 
 const openEditModal = (item: Material) => {
     editingItem.value = item;
     form.value = { ...item };
+    photoPreview.value = item.photo ? getImageUrl(item.photo) : null;
     isModalOpen.value = true;
 };
 
 const handleSubmit = async () => {
-    if (editingItem.value) {
-        await updateMaterial(editingItem.value.id, form.value);
-        toast.success(`Material ${form.value.name} updated.`);
-    } else {
-        await addMaterial(form.value);
-        toast.success(`Material ${form.value.name} added to inventory.`);
+    try {
+        if (editingItem.value) {
+            await updateMaterial(editingItem.value.id, form.value);
+            toast.success(`Material ${form.value.name} updated.`);
+        } else {
+            await addMaterial({
+                ...form.value,
+                photo: form.value.photo instanceof File ? form.value.photo : undefined
+            });
+            toast.success(`Material ${form.value.name} added to inventory.`);
+        }
+        isModalOpen.value = false;
+    } catch (e: any) {
+        toast.error(e.message || 'Validation error');
     }
-    isModalOpen.value = false;
 };
 
 const handleDelete = async (id: string) => {
@@ -167,25 +196,33 @@ const getCategoryColor = (cat: string) => {
       </div>
 
       <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div v-for="item in filteredMaterials" :key="item.id" class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
-              <div class="flex justify-between items-start mb-3">
-                  <span 
-                    class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border"
-                    :class="getCategoryColor(item.category)"
-                  >
-                      {{ item.category }}
-                  </span>
-                  <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button @click="openEditModal(item)" class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+          <div v-for="item in filteredMaterials" :key="item.id" class="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all group overflow-hidden">
+              <!-- Material Image Header -->
+              <div class="h-40 w-full bg-slate-50 relative group-hover:bg-slate-100 transition-colors border-b border-gray-100 flex items-center justify-center">
+                  <img v-if="item.photo" :src="getImageUrl(item.photo)" :alt="item.name" class="w-full h-full object-cover" />
+                  <div v-else class="flex flex-col items-center justify-center text-gray-400">
+                      <ImageIcon class="w-10 h-10 mb-2 opacity-50" />
+                      <span class="text-xs font-medium">No Image</span>
+                  </div>
+                  
+                  <!-- Hover Actions overlay -->
+                  <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                      <button @click="openEditModal(item)" class="p-2 bg-white text-gray-700 hover:text-blue-600 rounded-lg shadow-sm transition-colors" title="Edit">
                           <Edit2 class="w-4 h-4" />
                       </button>
-                      <button @click="handleDelete(item.id)" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                      <button @click="handleDelete(item.id)" class="p-2 bg-white text-gray-700 hover:text-red-600 rounded-lg shadow-sm transition-colors" title="Delete">
                           <Trash2 class="w-4 h-4" />
                       </button>
                   </div>
+                  
+                  <!-- Category Badge -->
+                  <span class="absolute top-3 left-3 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border bg-white shadow-sm" :class="getCategoryColor(item.category)">
+                      {{ item.category }}
+                  </span>
               </div>
               
-              <h3 class="font-bold text-gray-900 mb-1">{{ item.name }}</h3>
+              <div class="p-4">
+                  <h3 class="font-bold text-gray-900 mb-1 truncate" :title="item.name">{{ item.name }}</h3>
               
               <div class="flex items-end justify-between mt-4">
                   <div>
@@ -203,6 +240,7 @@ const getCategoryColor = (cat: string) => {
               </div>
           </div>
       </div>
+  </div>
 
       <!-- Add/Edit Modal (Simple Inline for now, typically separate component) -->
       <!-- Ideally refactor to src/components/inventory/MaterialModal.vue later -->
@@ -213,7 +251,22 @@ const getCategoryColor = (cat: string) => {
                   <h2 class="text-lg font-bold text-gray-900">{{ editingItem ? 'Edit Material' : 'New Material' }}</h2>
                   <button @click="isModalOpen = false" class="text-gray-400 hover:text-gray-600">✕</button>
               </div>
-              <form @submit.prevent="handleSubmit" class="p-6 space-y-4">
+              <form @submit.prevent="handleSubmit" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                  
+                  <!-- Photo Upload Field -->
+                  <div class="flex flex-col items-center mb-6">
+                      <div class="relative group cursor-pointer w-32 h-32 rounded-xl border-2 border-dashed border-gray-300 hover:border-rose-500 overflow-hidden bg-gray-50 flex items-center justify-center transition-colors">
+                          <img v-if="photoPreview" :src="photoPreview" class="w-full h-full object-cover" />
+                          <div v-else class="flex flex-col items-center justify-center text-gray-400">
+                              <Upload class="w-6 h-6 mb-2" />
+                              <span class="text-xs font-medium">Upload Photo</span>
+                          </div>
+                          
+                          <input type="file" accept="image/png, image/jpeg, image/webp" @change="handlePhotoChange" class="absolute inset-0 opacity-0 cursor-pointer">
+                      </div>
+                      <p class="text-[10px] text-gray-400 mt-2">Format: JPG, PNG (Max 2MB)</p>
+                  </div>
+
                   <div>
                       <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
                       <input v-model="form.name" required type="text" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none transition-colors">

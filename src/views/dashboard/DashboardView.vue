@@ -78,7 +78,7 @@ const topProducts = [
 
 const chartOptions = {
     chart: {
-        type: 'area',
+        type: 'area' as const,
         fontFamily: 'Inter, sans-serif',
         toolbar: { show: false },
         zoom: { enabled: false }
@@ -94,7 +94,7 @@ const chartOptions = {
         }
     },
     dataLabels: { enabled: false },
-    stroke: { curve: 'smooth', width: 3 },
+    stroke: { curve: 'smooth' as const, width: 3 },
     xaxis: {
         categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         axisBorder: { show: false },
@@ -105,7 +105,7 @@ const chartOptions = {
         labels: { style: { colors: '#94a3b8' }, formatter: (value: number) => `Rp ${value / 1000}k` }
     },
     grid: { borderColor: '#f1f5f9', strokeDashArray: 4 },
-    theme: { mode: 'light' }
+    theme: { mode: 'light' as const }
 };
 
 const chartSeries = [{

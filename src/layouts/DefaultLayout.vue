@@ -95,10 +95,10 @@
       <!-- User Profile (Bottom) -->
       <div class="p-5 border-t border-slate-800/50 bg-slate-900/50 relative z-10 backdrop-blur-md">
           <div class="flex items-center space-x-3 hover:bg-slate-800/50 p-2 rounded-xl transition-colors cursor-pointer" @click="logout">
-              <img class="h-10 w-10 rounded-full border-2 border-slate-700 shadow-sm" :src="`https://ui-avatars.com/api/?name=${user.name || 'User'}&background=f43f5e&color=fff&bold=true`" alt="User avatar">
+              <img class="h-10 w-10 rounded-full border-2 border-slate-700 shadow-sm" :src="`https://ui-avatars.com/api/?name=${user?.name || 'User'}&background=f43f5e&color=fff&bold=true`" alt="User avatar">
               <div class="min-w-0 flex-1">
-                  <p class="text-sm font-bold text-white truncate font-heading">{{ user.name || 'User' }}</p>
-                  <p class="text-xs text-slate-400 capitalize">{{ user.role || 'Member' }}</p>
+                  <p class="text-sm font-bold text-white truncate font-heading">{{ user?.name || 'User' }}</p>
+                  <p class="text-xs text-slate-400 capitalize">{{ user?.role || 'Member' }}</p>
               </div>
               <LogOut class="w-4 h-4 text-slate-500 hover:text-rose-400 transition-colors" />
           </div>
@@ -151,6 +151,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { useAuth } from '@/composables/auth/useAuth'
 import { 
     LayoutDashboard, 
     Menu, 
@@ -166,12 +167,14 @@ import {
     FolderTree,
     Settings,
     Image as ImageIcon,
-    Radio
+    Radio,
+    Activity
 } from 'lucide-vue-next'
 
 const isSidebarOpen = ref(false)
 const router = useRouter()
 const route = useRoute()
+const { user, logout: authLogout } = useAuth()
 
 interface NavItem {
     name: string;
@@ -211,6 +214,15 @@ const navItems: NavItem[] = [
     ]
   },
   { 
+    name: 'Integrasi', 
+    icon: Activity, 
+    adminOnly: true,
+    children: [
+        { name: 'Posting TikTok', path: '/post-tiktok' },
+        { name: 'Pengaturan TikTok', path: '/admin/tiktok-settings' },
+    ]
+  },
+  { 
     name: 'Pengaturan', 
     icon: Settings, 
     adminOnly: true,
@@ -218,6 +230,7 @@ const navItems: NavItem[] = [
         { name: 'Banner Depan', path: '/banners' },
         { name: 'Platform Order', path: '/channels' },
         { name: 'Staff Admin', path: '/users' },
+        { name: 'Realtime Analytics', path: '/admin/analytics' },
     ]
   },
 ]
@@ -237,21 +250,19 @@ const isChildActive = (item: NavItem) => {
     return item.children.some(child => child.path && route.path.startsWith(child.path) && (child.path !== '/' || route.path === '/'))
 }
 
-const user = computed(() => {
-    try {
-        return JSON.parse(localStorage.getItem('user') || '{}')
-    } catch {
-        return { name: 'User', role: 'member' }
-    }
+const isAdminOrStaff = computed(() => {
+    if (!user.value) return false
+    const r = user.value.role.toLowerCase()
+    return r === 'admin' || r === 'super_admin' || r === 'super admin' || r === 'staff'
 })
 
 const filteredNavItems = computed(() => {
     return navItems.map(item => {
-        if (item.adminOnly && user.value.role !== 'admin') return null
+        if (item.adminOnly && !isAdminOrStaff.value) return null
         
         if (item.children) {
             const filteredChildren = item.children.filter(child => {
-                if (child.adminOnly && user.value.role !== 'admin') return false
+                if (child.adminOnly && !isAdminOrStaff.value) return false
                 return true
             })
             if (filteredChildren.length === 0) return null
@@ -277,9 +288,8 @@ const toggleSidebar = () => {
   isSidebarOpen.value = !isSidebarOpen.value
 }
 
-const logout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
+const logout = async () => {
+    await authLogout()
     router.push('/login')
 }
 </script>
