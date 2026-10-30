@@ -1,10 +1,10 @@
 <template>
-  <div class="flex h-screen bg-slate-50 text-slate-900 font-sans selection:bg-rose-500/30">
+  <div class="flex h-screen bg-slate-50 dark:bg-surface-900 text-slate-900 dark:text-slate-200 font-sans selection:bg-rose-500/30">
     <!-- Mobile Sidebar Backdrop -->
     <transition name="fade">
       <div 
         v-if="isSidebarOpen" 
-        class="fixed inset-0 bg-slate-900/40 z-20 lg:hidden backdrop-blur-sm transition-opacity" 
+        class="fixed inset-0 bg-black/40 dark:bg-black/70 z-20 lg:hidden backdrop-blur-sm transition-opacity" 
         @click="toggleSidebar"
       ></div>
     </transition>
@@ -108,19 +108,19 @@
     <!-- Main Content -->
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
       <!-- Background subtle gradient -->
-      <div class="absolute inset-0 bg-linear-to-br from-slate-50 via-slate-50 to-rose-50/20 pointer-events-none -z-10"></div>
+      <div class="absolute inset-0 bg-linear-to-br from-slate-50 via-slate-50 to-rose-50/20 dark:from-surface-900 dark:via-surface-900 dark:to-rose-950/10 pointer-events-none -z-10"></div>
       
       <!-- Header -->
       <header class="glass z-10 sticky top-0 px-8 h-20 flex items-center justify-between transition-all duration-300">
         <div class="flex items-center">
-            <button @click="toggleSidebar" class="lg:hidden text-slate-500 hover:text-rose-500 focus:outline-none p-2.5 rounded-xl hover:bg-rose-50 transition-all mr-3">
+            <button @click="toggleSidebar" class="lg:hidden text-slate-500 dark:text-slate-400 hover:text-rose-500 focus:outline-none p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all mr-3">
             <Menu class="h-6 w-6" />
             </button>
             
             <!-- Breadcrumbs or Title -->
             <div class="hidden sm:flex flex-col">
-                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-0.5">Application</p>
-                <h1 class="text-2xl font-bold text-slate-900 font-heading tracking-tight leading-none">
+                <p class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Application</p>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white font-heading tracking-tight leading-none">
                     {{ currentRouteName }}
                 </h1>
             </div>
@@ -128,11 +128,25 @@
 
         <!-- Header Actions -->
         <div class="flex items-center space-x-2 sm:space-x-4">
-             <button class="p-2.5 rounded-full text-slate-500 hover:bg-slate-100 hover:text-rose-500 relative transition-all duration-200 focus:ring-2 focus:ring-rose-500/20 focus:outline-none">
-                <Bell class="h-5 w-5" />
-                <span class="absolute top-2.5 right-2.5 h-2 w-2 bg-rose-500 rounded-full shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-pulse"></span>
+             <button 
+               @click="toggleDark"
+               class="group p-2.5 rounded-full text-slate-500 hover:bg-slate-100 hover:text-amber-500 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-amber-400 relative transition-all duration-200 focus:ring-2 focus:ring-rose-500/20 focus:outline-none"
+               aria-label="Toggle dark mode"
+             >
+               <transition name="mode-switch" mode="out-in">
+                 <Moon v-if="!isDark" key="moon" class="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
+                 <Sun v-else key="sun" class="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" />
+               </transition>
              </button>
-             <div class="h-8 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+             <button @click="resetUnread" class="p-2.5 rounded-full text-slate-500 hover:bg-slate-100 hover:text-rose-500 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-rose-400 relative transition-all duration-200 focus:ring-2 focus:ring-rose-500/20 focus:outline-none" aria-label="Notifikasi">
+                <Bell class="h-5 w-5" />
+                <transition name="fade">
+                  <span v-if="unreadCount > 0" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold leading-[18px] rounded-full text-center shadow-[0_0_8px_rgba(244,63,94,0.8)]">
+                    {{ unreadCount > 99 ? '99+' : unreadCount }}
+                  </span>
+                </transition>
+             </button>
+             <div class="h-8 w-px bg-slate-200 dark:bg-white/10 mx-1 hidden sm:block"></div>
         </div>
       </header>
 
@@ -149,9 +163,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/auth/useAuth'
+import { useDarkMode } from '@/composables/useDarkMode'
+import { useNotificationSSE } from '@/composables/useNotificationSSE'
 import { 
     LayoutDashboard, 
     Menu, 
@@ -168,13 +184,25 @@ import {
     Settings,
     Image as ImageIcon,
     Radio,
-    Activity
-} from 'lucide-vue-next'
+    Activity,
+    Moon,
+    Sun,
+    MapPin,
+    Star,
+    Megaphone,
+    Camera,
+    BarChart3,
+    Map,
+    PackageSearch,
+    Database
+  } from 'lucide-vue-next'
 
 const isSidebarOpen = ref(false)
 const router = useRouter()
 const route = useRoute()
 const { user, logout: authLogout } = useAuth()
+const { isDark, toggle: toggleDark } = useDarkMode()
+const { connect: connectSSE, disconnect: disconnectSSE, unreadCount, resetUnread } = useNotificationSSE()
 
 interface NavItem {
     name: string;
@@ -225,16 +253,33 @@ const navItems: NavItem[] = [
     ]
   },
   { 
+    name: 'Google Business', 
+    icon: MapPin, 
+    adminOnly: true,
+    children: [
+        { name: 'Status & Koneksi', path: '/google-business' },
+        { name: 'Produk GBP', path: '/google-business/products' },
+        { name: 'Lokasi & Jam', path: '/google-business/locations' },
+        { name: 'Ulasan Pelanggan', path: '/google-business/reviews' },
+        { name: 'Postingan Promo', path: '/google-business/posts' },
+        { name: 'Foto Toko', path: '/google-business/photos' },
+        { name: 'Insight Performa', path: '/google-business/performance' },
+        { name: 'Peta & Jarak', path: '/google-business/map' },
+    ]
+  },
+  { 
     name: 'Pengaturan', 
     icon: Settings, 
     adminOnly: true,
     children: [
         { name: 'Banner Depan', path: '/banners' },
+        { name: 'Media Library', path: '/media' },
         { name: 'Platform Order', path: '/channels' },
         { name: 'Staff Admin', path: '/users' },
         { name: 'Notifikasi', path: '/notifications' },
         { name: 'Log Aplikasi', path: '/logs', adminOnly: true },
         { name: 'Realtime Analytics', path: '/admin/analytics' },
+        { name: 'Cache Management', path: '/cache', adminOnly: true },
     ]
   },
 ]
@@ -296,4 +341,23 @@ const logout = async () => {
     await authLogout()
     router.push('/login')
 }
+
+onMounted(() => {
+    connectSSE()
+})
 </script>
+
+<style scoped>
+.mode-switch-enter-active,
+.mode-switch-leave-active {
+  transition: all 0.25s ease;
+}
+.mode-switch-enter-from {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+}
+.mode-switch-leave-to {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.6);
+}
+</style>
