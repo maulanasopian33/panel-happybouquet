@@ -12,7 +12,13 @@
 
       <!-- Form Content -->
       <div class="bg-white rounded-2xl border border-gray-100 shadow-xl overflow-hidden">
-          <div class="p-8 space-y-6">
+          <!-- Fetching State -->
+          <div v-if="fetching" class="p-12 flex flex-col items-center justify-center text-gray-500">
+              <div class="animate-spin w-8 h-8 border-2 border-rose-500 border-t-transparent rounded-full mb-3"></div>
+              <p class="font-medium">Memuat data order...</p>
+          </div>
+
+          <div v-else class="p-8 space-y-6">
               
               <!-- Customer Selection -->
               <div>
@@ -68,7 +74,7 @@
           <div class="bg-gray-50 px-8 py-5 border-t border-gray-100 flex justify-end">
               <button 
                 @click="submitOrder" 
-                :disabled="loading || form.customer_id === 0 || form.product_id === 0"
+                :disabled="loading || fetching || form.customer_id === 0 || form.product_id === 0"
                 class="px-6 py-2.5 bg-rose-600 text-white rounded-xl font-medium hover:bg-rose-700 shadow-lg shadow-rose-200 transition-all flex items-center disabled:opacity-70 disabled:cursor-not-allowed"
               >
                   <span v-if="loading" class="flex items-center">
@@ -101,6 +107,7 @@ const { customers, fetchCustomers } = useCustomer();
 const { materials, fetchMaterials } = useInventory();
 
 const loading = ref(false);
+const fetching = ref(true);
 const stockWarning = ref('');
 
 const form = reactive({
@@ -111,7 +118,7 @@ const form = reactive({
 });
 
 onMounted(async () => {
-    loading.value = true;
+    fetching.value = true;
     await Promise.all([
         fetchProducts(),
         fetchCustomers(),
@@ -119,7 +126,7 @@ onMounted(async () => {
     ]);
     // Preselect if any exist for faster UX
     if (customers.value.length > 0) form.customer_id = Number(customers.value[0]?.id || 0);
-    loading.value = false;
+    fetching.value = false;
 });
 
 const checkStock = async () => {

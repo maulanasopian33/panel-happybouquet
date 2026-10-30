@@ -5,17 +5,20 @@ import { apiJson } from '@/lib/apiFetch';
 export function useCategory() {
     const categories = ref<Category[]>([]);
     const loading = ref(false);
+    const error = ref<string | null>(null);
 
     const fetchCategories = async () => {
         loading.value = true;
+        error.value = null;
         try {
             const response = await apiJson('/categories');
             const data = await response.json();
             if (data.status) {
                 categories.value = data.data;
             }
-        } catch (error) {
-            console.error('Failed fetching categories', error);
+        } catch (err) {
+            console.error('Failed fetching categories', err);
+            error.value = 'Gagal memuat kategori';
         } finally {
             loading.value = false;
         }
@@ -23,6 +26,7 @@ export function useCategory() {
 
     const addCategory = async (input: CategoryInput) => {
         loading.value = true;
+        error.value = null;
         try {
             const response = await apiJson('/categories', {
                 method: 'POST',
@@ -33,9 +37,10 @@ export function useCategory() {
 
             await fetchCategories();
             return data.data;
-        } catch (error) {
-            console.error('Failed creating category', error);
-            throw error;
+        } catch (err: any) {
+            console.error('Failed creating category', err);
+            error.value = err.message || 'Gagal membuat kategori';
+            throw err;
         } finally {
             loading.value = false;
         }
@@ -43,6 +48,7 @@ export function useCategory() {
 
     const updateCategory = async (id: number, updates: Partial<CategoryInput>) => {
         loading.value = true;
+        error.value = null;
         try {
             const response = await apiJson(`/categories/${id}`, {
                 method: 'PUT',
@@ -52,8 +58,10 @@ export function useCategory() {
             if (!data.status) throw new Error(data.message);
 
             await fetchCategories();
-        } catch (error) {
-            console.error('Failed updating category', error);
+        } catch (err: any) {
+            console.error('Failed updating category', err);
+            error.value = err.message || 'Gagal mengupdate kategori';
+            throw err;
         } finally {
             loading.value = false;
         }
@@ -61,13 +69,16 @@ export function useCategory() {
 
     const deleteCategory = async (id: number) => {
         loading.value = true;
+        error.value = null;
         try {
             await apiJson(`/categories/${id}`, {
                 method: 'DELETE'
             });
             await fetchCategories();
-        } catch (error) {
-            console.error('Failed deleting category', error);
+        } catch (err: any) {
+            console.error('Failed deleting category', err);
+            error.value = err.message || 'Gagal menghapus kategori';
+            throw err;
         } finally {
             loading.value = false;
         }
@@ -76,6 +87,7 @@ export function useCategory() {
     return {
         categories,
         loading,
+        error,
         fetchCategories,
         addCategory,
         updateCategory,

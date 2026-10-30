@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useInventory } from '@/composables/useInventory';
 import { useToast } from '@/composables/useToast';
+import { getMediaUrl } from '@/lib/mediaUrl';
 import type { Material, MaterialCategory, MaterialInput } from '@/types/inventory';
 import { 
     Plus, 
@@ -15,9 +16,9 @@ import {
     Scissors,
     Gift,
     Layers,
-    Image as ImageIcon,
-    Upload
+    Image as ImageIcon
 } from 'lucide-vue-next';
+import MediaPicker from '@/components/media/MediaPicker.vue';
 
 // Setup
 const { materials, loading, lowStockMaterials, fetchMaterials, addMaterial, deleteMaterial, updateMaterial } = useInventory();
@@ -26,18 +27,11 @@ const activeCategory = ref<MaterialCategory | 'all'>('all');
 const searchQuery = ref('');
 const isModalOpen = ref(false);
 const editingItem = ref<Material | null>(null);
-
-const API_URL = import.meta.env.VITE_API_URL || '/api';
-const BASE_URL = API_URL.replace(/\/api$/, '');
-
-const getImageUrl = (path?: string) => {
-    if (!path) return '';
-    if (path.startsWith('http')) return path;
-    return `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
-};
+const saving = ref(false);
+const deletingId = ref<string | null>(null);
 
 // Form
-const form = ref<Omit<MaterialInput, 'photo'> & { photo?: File | string }>({
+const form = ref<Omit<MaterialInput, 'photo'> & { photo?: string }>({
     name: '',
     category: 'flower',
     unit: 'pcs',
@@ -46,13 +40,12 @@ const form = ref<Omit<MaterialInput, 'photo'> & { photo?: File | string }>({
     minStock: 5
 });
 const photoPreview = ref<string | null>(null);
+const showMediaPicker = ref(false);
 
-const handlePhotoChange = (e: Event) => {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (file) {
-        form.value.photo = file;
-        photoPreview.value = URL.createObjectURL(file);
-    }
+const handleMediaSelect = (media: any) => {
+    photoPreview.value = getMediaUrl(media.path);
+    form.value.photo = media.path;
+    showMediaPicker.value = false;
 };
 
 onMounted(() => {
@@ -90,38 +83,46 @@ const openAddModal = () => {
     editingItem.value = null;
     form.value = { name: '', category: 'flower', unit: 'pcs', pricePerUnit: 0, stock: 0, minStock: 5 };
     photoPreview.value = null;
+    showMediaPicker.value = false;
     isModalOpen.value = true;
 };
 
 const openEditModal = (item: Material) => {
     editingItem.value = item;
     form.value = { ...item };
-    photoPreview.value = item.photo ? getImageUrl(item.photo) : null;
+    photoPreview.value = item.photo ? getMediaUrl(item.photo) : null;
     isModalOpen.value = true;
 };
 
 const handleSubmit = async () => {
+    saving.value = true;
     try {
         if (editingItem.value) {
             await updateMaterial(editingItem.value.id, form.value);
             toast.success(`Material ${form.value.name} updated.`);
         } else {
-            await addMaterial({
-                ...form.value,
-                photo: form.value.photo instanceof File ? form.value.photo : undefined
-            });
+            await addMaterial(form.value);
             toast.success(`Material ${form.value.name} added to inventory.`);
         }
         isModalOpen.value = false;
     } catch (e: any) {
         toast.error(e.message || 'Validation error');
+    } finally {
+        saving.value = false;
     }
 };
 
 const handleDelete = async (id: string) => {
     if(confirm('Delete this material?')) {
-        await deleteMaterial(id);
-        toast.info('Material removed.');
+        deletingId.value = id;
+        try {
+            await deleteMaterial(id);
+            toast.info('Material removed.');
+        } catch (e: any) {
+            toast.error(e.message || 'Failed to delete material');
+        } finally {
+            deletingId.value = null;
+        }
     }
 };
 
@@ -144,7 +145,7 @@ const getCategoryColor = (cat: string) => {
               <h1 class="text-2xl font-bold text-gray-900">Inventory</h1>
               <p class="text-sm text-gray-500">Manage raw materials and tools.</p>
           </div>
-          <button @click="openAddModal" class="inline-flex items-center justify-center px-4 py-2 bg-rose-600 text-white rounded-xl font-medium shadow-lg shadow-rose-200 hover:bg-rose-700 transition-all active:scale-95">
+          <button @click="openAddModal" :disabled="loading" class="inline-flex items-center justify-center px-4 py-2 bg-rose-600 text-white rounded-xl font-medium shadow-lg shadow-rose-200 hover:bg-rose-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
               <Plus class="w-5 h-5 mr-2" />
               Add Material
           </button>
@@ -199,7 +200,7 @@ const getCategoryColor = (cat: string) => {
           <div v-for="item in filteredMaterials" :key="item.id" class="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all group overflow-hidden">
               <!-- Material Image Header -->
               <div class="h-40 w-full bg-slate-50 relative group-hover:bg-slate-100 transition-colors border-b border-gray-100 flex items-center justify-center">
-                  <img v-if="item.photo" :src="getImageUrl(item.photo)" :alt="item.name" class="w-full h-full object-cover" />
+                  <img v-if="item.photo" :src="getMediaUrl(item.photo)" :alt="item.name" class="w-full h-full object-cover" />
                   <div v-else class="flex flex-col items-center justify-center text-gray-400">
                       <ImageIcon class="w-10 h-10 mb-2 opacity-50" />
                       <span class="text-xs font-medium">No Image</span>
@@ -210,8 +211,9 @@ const getCategoryColor = (cat: string) => {
                       <button @click="openEditModal(item)" class="p-2 bg-white text-gray-700 hover:text-blue-600 rounded-lg shadow-sm transition-colors" title="Edit">
                           <Edit2 class="w-4 h-4" />
                       </button>
-                      <button @click="handleDelete(item.id)" class="p-2 bg-white text-gray-700 hover:text-red-600 rounded-lg shadow-sm transition-colors" title="Delete">
-                          <Trash2 class="w-4 h-4" />
+                      <button @click="handleDelete(item.id)" :disabled="deletingId === item.id" class="p-2 bg-white text-gray-700 hover:text-red-600 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center" title="Delete">
+                          <div v-if="deletingId === item.id" class="animate-spin w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full"></div>
+                          <Trash2 v-else class="w-4 h-4" />
                       </button>
                   </div>
                   
@@ -255,16 +257,20 @@ const getCategoryColor = (cat: string) => {
                   
                   <!-- Photo Upload Field -->
                   <div class="flex flex-col items-center mb-6">
-                      <div class="relative group cursor-pointer w-32 h-32 rounded-xl border-2 border-dashed border-gray-300 hover:border-rose-500 overflow-hidden bg-gray-50 flex items-center justify-center transition-colors">
+                      <div 
+                          @click="showMediaPicker = true"
+                          class="relative group cursor-pointer w-32 h-32 rounded-xl border-2 border-dashed border-gray-300 hover:border-rose-500 overflow-hidden bg-gray-50 flex items-center justify-center transition-colors"
+                      >
                           <img v-if="photoPreview" :src="photoPreview" class="w-full h-full object-cover" />
                           <div v-else class="flex flex-col items-center justify-center text-gray-400">
-                              <Upload class="w-6 h-6 mb-2" />
-                              <span class="text-xs font-medium">Upload Photo</span>
+                              <ImageIcon class="w-6 h-6 mb-2" />
+                              <span class="text-xs font-medium">Pilih Foto</span>
                           </div>
-                          
-                          <input type="file" accept="image/png, image/jpeg, image/webp" @change="handlePhotoChange" class="absolute inset-0 opacity-0 cursor-pointer">
+                          <div v-if="photoPreview" class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                              <span class="text-white text-xs font-bold">Ganti</span>
+                          </div>
                       </div>
-                      <p class="text-[10px] text-gray-400 mt-2">Format: JPG, PNG (Max 2MB)</p>
+                      <p class="text-[10px] text-gray-400 mt-2">Pilih dari Media Library</p>
                   </div>
 
                   <div>
@@ -307,12 +313,19 @@ const getCategoryColor = (cat: string) => {
 
                   <div class="pt-4 flex gap-3">
                       <button type="button" @click="isModalOpen = false" class="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 font-medium rounded-xl hover:bg-gray-50">Cancel</button>
-                      <button type="submit" class="flex-1 px-4 py-2.5 bg-rose-600 text-white font-medium rounded-xl hover:bg-rose-700 shadow-lg shadow-rose-200">
-                          {{ editingItem ? 'Save Changes' : 'Add Item' }}
+                      <button type="submit" :disabled="saving" class="flex-1 px-4 py-2.5 bg-rose-600 text-white font-medium rounded-xl hover:bg-rose-700 shadow-lg shadow-rose-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                          <div v-if="saving" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                          {{ saving ? 'Saving...' : (editingItem ? 'Save Changes' : 'Add Item') }}
                       </button>
                   </div>
               </form>
           </div>
       </div>
+
+      <MediaPicker
+          :show="showMediaPicker"
+          @select="handleMediaSelect"
+          @close="showMediaPicker = false"
+      />
   </div>
 </template>

@@ -9,7 +9,8 @@ export const userService = {
       const qs = search ? `?search=${encodeURIComponent(search)}` : ''
       const response = await apiJson(`${ENDPOINT}${qs}`)
       if (!response.ok) throw new Error('Failed to fetch users')
-      return await response.json()
+      const result = await response.json()
+      return result.data || result
     } catch (error) {
       console.error('Get users error:', error)
       throw error
@@ -20,7 +21,8 @@ export const userService = {
     try {
       const response = await apiJson(`${ENDPOINT}/${id}`)
       if (!response.ok) throw new Error('Failed to fetch user')
-      return await response.json()
+      const result = await response.json()
+      return result.data || result
     } catch (error) {
       console.error('Get user error:', error)
       throw error
@@ -34,7 +36,8 @@ export const userService = {
         body: JSON.stringify(data),
       })
       if (!response.ok) throw new Error('Failed to create user')
-      return await response.json()
+      const result = await response.json()
+      return result.data || result
     } catch (error) {
       console.error('Create user error:', error)
       throw error
@@ -43,12 +46,15 @@ export const userService = {
 
   async updateUser(id: string, data: Partial<UserInput>): Promise<User> {
     try {
+      const payload = { ...data }
+      if (!payload.password) delete payload.password
       const response = await apiJson(`${ENDPOINT}/${id}`, {
         method: 'PUT',
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       })
       if (!response.ok) throw new Error('Failed to update user')
-      return await response.json()
+      const result = await response.json()
+      return result.data || result
     } catch (error) {
       console.error('Update user error:', error)
       throw error

@@ -1,47 +1,53 @@
 import type { NavigationGuardNext, RouteLocationNormalized } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
+import { useLoadingOverlay } from '@/composables/useLoadingOverlay';
 
-export async function setupRouteGuards(
-  to: RouteLocationNormalized,
-  from: RouteLocationNormalized,
-  next: NavigationGuardNext
+export function setupRouteGuards(
+  router: ReturnType<typeof import('vue-router')['createRouter']>
 ) {
-  const authStore = useAuthStore();
+  const loadingOverlay = useLoadingOverlay();
 
-  // Route register publik dihapus (pembuatan akun staf via /users), hanya /login
-  const isAuthRoute = to.name === 'login'
+  router.beforeEach(async (to, from, next) => {
+    loadingOverlay.show('Memuat halaman...');
 
-  // 1. If not logged in, force to login page unless it's login/register
-  if (!authStore.isLoggedIn) {
-    if (isAuthRoute) {
-      return next();
-    }
-    return next({ name: 'login' });
-  }
+    const authStore = useAuthStore();
 
-  // 2. If logged in and trying to access login/register, redirect to dashboard
-  if (isAuthRoute) {
-    return next({ name: 'dashboard' });
-  }
+    const isAuthRoute = to.name === 'login';
 
-  // 3. For admin-only/requiresAdmin routes, verify session with backend
-  if (to.meta.requiresAdmin) {
-    const verifiedUser = await authStore.verifySession();
-    if (!verifiedUser) {
-      alert('Sesi Anda telah berakhir. Silakan login kembali.');
+    if (!authStore.isLoggedIn) {
+      if (isAuthRoute) {
+        return next();
+      }
+      loadingOverlay.hide();
       return next({ name: 'login' });
     }
 
-    const role = verifiedUser.role.toLowerCase();
-    const allowedRoles = ['admin', 'super_admin', 'super admin', 'staff'];
-    if (allowedRoles.includes(role)) {
-      return next();
+    if (isAuthRoute) {
+      loadingOverlay.hide();
+      return next({ name: 'dashboard' });
     }
 
-    alert('Akses ditolak. Halaman ini hanya untuk Administrator/Staf.');
-    return next({ name: 'dashboard' });
-  }
+    if (to.meta.requiresAdmin) {
+      const verifiedUser = await authStore.verifySession();
+      if (!verifiedUser) {
+        loadingOverlay.hide();
+        alert('Sesi Anda telah berakhir. Silakan login kembali.');
+        return next({ name: 'login' });
+      }
 
-  // 4. Default: allow access
-  next();
+      const role = verifiedUser.role.toLowerCase();
+      const allowedRoles = ['admin', 'super_admin', 'super admin', 'staff'];
+      if (!allowedRoles.includes(role)) {
+        loadingOverlay.hide();
+        alert('Akses ditolak. Halaman ini hanya untuk Administrator/Staf.');
+        return next({ name: 'dashboard' });
+      }
+    }
+
+    next();
+  });
+
+  router.afterEach(() => {
+    loadingOverlay.hide(300);
+  });
 }

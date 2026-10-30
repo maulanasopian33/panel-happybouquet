@@ -53,14 +53,14 @@
              <tr>
                 <td class="py-2">{{ order.product?.name || 'Custom Bouquet' }}</td>
                 <td class="py-2 text-right">{{ order.quantity }}</td>
-                <td class="py-2 text-right">{{ parseInt(order.total_price).toLocaleString() }}</td>
+                 <td class="py-2 text-right">{{ Number(order.total_price || 0).toLocaleString() }}</td>
              </tr>
           </tbody>
        </table>
        <div class="border-t border-black pt-2 mb-4">
           <div class="flex justify-between font-bold text-sm">
              <span>TOTAL</span>
-             <span>Rp {{ parseInt(order.total_price).toLocaleString() }}</span>
+              <span>Rp {{ Number(order.total_price || 0).toLocaleString() }}</span>
           </div>
        </div>
        <div class="text-center font-bold">
@@ -89,7 +89,7 @@
               <div class="flex-1">
                 <div class="flex justify-between">
                    <h4 class="text-lg font-bold text-gray-900">Product #{{ order.product_id }}</h4>
-                   <p class="font-bold text-gray-900">Rp {{ parseInt(order.total_price).toLocaleString() }}</p>
+                    <p class="font-bold text-gray-900">Rp {{ Number(order.total_price || 0).toLocaleString() }}</p>
                 </div>
                 <p class="text-gray-500 text-sm mt-1">Quantity: {{ order.quantity }} units</p>
                 <div class="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
@@ -247,7 +247,7 @@
                       <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Target Fund</label>
                       <select v-model="alloc.fund_account_id" class="w-full px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm outline-none focus:border-rose-500">
                          <option :value="0" disabled>Select account...</option>
-                         <option v-for="fund in funds" :key="fund.id" :value="fund.id">{{ fund.name }} (Rp {{ parseInt(fund.balance).toLocaleString() }})</option>
+                         <option v-for="fund in funds" :key="fund.id" :value="fund.id">{{ fund.name }} (Rp {{ Number(fund.balance || 0).toLocaleString() }})</option>
                       </select>
                    </div>
                    <div class="w-40">
@@ -357,7 +357,7 @@ const handleUpdateStatus = async (event: Event) => {
     const newStatus = (event.target as HTMLSelectElement).value;
     actionLoading.value = true;
     try {
-        await updateOrderStatus(orderId, newStatus as any);
+        await updateOrderStatus(orderId, newStatus as 'pending' | 'confirmed' | 'in_production' | 'completed' | 'cancelled');
         toast.success(`Order status updated to ${newStatus}`);
         order.value = await getOrderById(orderId);
     } catch (err: any) {

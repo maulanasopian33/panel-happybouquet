@@ -15,12 +15,14 @@ import {
     Package
 } from 'lucide-vue-next';
 
-const { categories, loading, fetchCategories, addCategory, updateCategory, deleteCategory } = useCategory();
+const { categories, loading, error, fetchCategories, addCategory, updateCategory, deleteCategory } = useCategory();
 
 const searchQuery = ref('');
 const showModal = ref(false);
 const isEditing = ref(false);
 const selectedCategoryId = ref<number | null>(null);
+const saving = ref(false);
+const deletingId = ref<number | null>(null);
 const form = ref({
     name: '',
     icon: 'Flower'
@@ -62,6 +64,7 @@ const openEditModal = (category: Category) => {
 };
 
 const handleSave = async () => {
+    saving.value = true;
     try {
         if (isEditing.value && selectedCategoryId.value) {
             await updateCategory(selectedCategoryId.value, form.value);
@@ -69,14 +72,23 @@ const handleSave = async () => {
             await addCategory(form.value);
         }
         showModal.value = false;
-    } catch (error) {
-        alert('Failed to save category');
+    } catch (err: any) {
+        alert(err.message || 'Failed to save category');
+    } finally {
+        saving.value = false;
     }
 };
 
 const handleDelete = async (id: number) => {
     if (confirm('Are you sure you want to delete this category? All products in this category will be unassigned.')) {
-        await deleteCategory(id);
+        deletingId.value = id;
+        try {
+            await deleteCategory(id);
+        } catch (err: any) {
+            alert(err.message || 'Failed to delete category');
+        } finally {
+            deletingId.value = null;
+        }
     }
 };
 
@@ -98,7 +110,8 @@ const getIconComponent = (iconName: string) => {
             </div>
             <button 
                 @click="openCreateModal"
-                class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-rose-200 transition-all flex items-center justify-center gap-2"
+                :disabled="loading"
+                class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-rose-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <Plus class="w-5 h-5" />
                 New Category
@@ -159,9 +172,11 @@ const getIconComponent = (iconName: string) => {
                     </button>
                     <button 
                         @click="handleDelete(category.id)"
-                        class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-xl transition-colors"
+                        :disabled="deletingId === category.id"
+                        class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                     >
-                        <Trash2 class="w-4 h-4" />
+                        <div v-if="deletingId === category.id" class="animate-spin w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full"></div>
+                        <Trash2 v-else class="w-4 h-4" />
                     </button>
                 </div>
             </div>
@@ -210,9 +225,11 @@ const getIconComponent = (iconName: string) => {
                     </button>
                     <button 
                         @click="handleSave"
-                        class="flex-1 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg shadow-rose-200 transition-colors"
+                        :disabled="saving || !form.name.trim()"
+                        class="flex-1 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg shadow-rose-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
-                        Save Category
+                        <div v-if="saving" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                        {{ saving ? 'Saving...' : 'Save Category' }}
                     </button>
                 </div>
             </div>

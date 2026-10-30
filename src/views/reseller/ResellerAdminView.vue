@@ -49,6 +49,8 @@ const error = ref('')
 const statusFilter = ref('')
 const tierFilter = ref('')
 const tierDrafts = reactive<Record<number, string>>({})
+const actionLoading = ref<number | null>(null)
+const tierLoading = ref<number | null>(null)
 
 const rejectTarget = ref<Reseller | null>(null)
 const rejectReason = ref('')
@@ -79,7 +81,7 @@ const formatDate = (value?: string | null) =>
 
 const approveReseller = async (r: Reseller) => {
   if (!confirm(`Setujui "${r.shop_name}" sebagai reseller aktif?`)) return
-  loading.value = true
+  actionLoading.value = r.id
   error.value = ''
   try {
     await resellerAdminService.approve(r.id)
@@ -87,7 +89,7 @@ const approveReseller = async (r: Reseller) => {
   } catch (err: any) {
     error.value = err.message || 'Gagal menyetujui reseller'
   } finally {
-    loading.value = false
+    actionLoading.value = null
   }
 }
 
@@ -125,7 +127,7 @@ const toggleSuspend = async (r: Reseller) => {
     return
   }
   if (!confirm(`Tangguhkan reseller "${r.shop_name}"?`)) return
-  loading.value = true
+  actionLoading.value = r.id
   error.value = ''
   try {
     await resellerAdminService.suspend(r.id)
@@ -133,19 +135,22 @@ const toggleSuspend = async (r: Reseller) => {
   } catch (err: any) {
     error.value = err.message || 'Gagal menangguhkan reseller'
   } finally {
-    loading.value = false
+    actionLoading.value = null
   }
 }
 
 const handleTierChange = async (r: Reseller, tier: string) => {
   if (tier === r.tier) return
   tierDrafts[r.id] = tier
+  tierLoading.value = r.id
   try {
     await resellerAdminService.changeTier(r.id, tier)
     r.tier = tier
   } catch (err: any) {
     error.value = err.message || 'Gagal mengubah tier reseller'
     delete tierDrafts[r.id]
+  } finally {
+    tierLoading.value = null
   }
 }
 
@@ -170,9 +175,10 @@ onMounted(() => {
       </div>
       <button
         @click="fetchResellers"
-        class="inline-flex items-center justify-center px-4 py-2.5 border border-gray-200 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500/30 transition-all"
+        :disabled="loading"
+        class="inline-flex items-center justify-center px-4 py-2.5 border border-gray-200 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <RefreshCw class="w-5 h-5 mr-2" />
+        <RefreshCw class="w-5 h-5 mr-2" :class="loading ? 'animate-spin' : ''" />
         Muat Ulang
       </button>
     </div>
@@ -323,7 +329,8 @@ onMounted(() => {
                   <select
                     :value="tierDrafts[r.id] ?? r.tier"
                     @change="onTierChange(r, $event)"
-                    class="pl-2 pr-6 py-1 border border-gray-200 rounded-lg bg-gray-50 text-xs text-gray-700 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-colors"
+                    :disabled="tierLoading === r.id || actionLoading === r.id"
+                    class="pl-2 pr-6 py-1 border border-gray-200 rounded-lg bg-gray-50 text-xs text-gray-700 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-colors disabled:opacity-50"
                     title="Ubah tier"
                   >
                     <option value="silver">Silver</option>
@@ -334,17 +341,20 @@ onMounted(() => {
                   <button
                     v-if="r.status === 'pending_review'"
                     @click="approveReseller(r)"
-                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition-colors"
+                    :disabled="actionLoading === r.id"
+                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Setujui reseller"
                   >
-                    <CheckCircle2 class="w-4 h-4 mr-1" />
+                    <div v-if="actionLoading === r.id" class="animate-spin w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full mr-1"></div>
+                    <CheckCircle2 v-else class="w-4 h-4 mr-1" />
                     Setujui
                   </button>
 
                   <button
                     v-if="r.status === 'pending_review'"
                     @click="openRejectModal(r)"
-                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/30 transition-colors"
+                    :disabled="actionLoading === r.id"
+                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Tolak pendaftaran"
                   >
                     <XCircle class="w-4 h-4 mr-1" />
@@ -354,20 +364,24 @@ onMounted(() => {
                   <button
                     v-if="r.status === 'active'"
                     @click="toggleSuspend(r)"
-                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-red-600 border border-red-200 bg-white hover:bg-red-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/30 transition-colors"
+                    :disabled="actionLoading === r.id"
+                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-red-600 border border-red-200 bg-white hover:bg-red-50 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Tangguhkan reseller"
                   >
-                    <PauseCircle class="w-4 h-4 mr-1" />
+                    <div v-if="actionLoading === r.id" class="animate-spin w-3.5 h-3.5 border-2 border-red-500 border-t-transparent rounded-full mr-1"></div>
+                    <PauseCircle v-else class="w-4 h-4 mr-1" />
                     Suspend
                   </button>
 
                   <button
                     v-if="r.status === 'suspended'"
                     @click="toggleSuspend(r)"
-                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 transition-colors"
+                    :disabled="actionLoading === r.id"
+                    class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Aktifkan kembali reseller"
                   >
-                    <CheckCircle2 class="w-4 h-4 mr-1" />
+                    <div v-if="actionLoading === r.id" class="animate-spin w-3.5 h-3.5 border-2 border-green-600 border-t-transparent rounded-full mr-1"></div>
+                    <CheckCircle2 v-else class="w-4 h-4 mr-1" />
                     Aktifkan
                   </button>
                 </div>

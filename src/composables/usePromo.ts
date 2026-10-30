@@ -5,17 +5,20 @@ import { apiJson } from '@/lib/apiFetch';
 export function usePromo() {
     const promos = ref<Promo[]>([]);
     const loading = ref(false);
+    const error = ref<string | null>(null);
 
     const fetchPromos = async () => {
         loading.value = true;
+        error.value = null;
         try {
             const response = await apiJson('/promos');
             const data = await response.json();
             if (data.status) {
                 promos.value = data.data;
             }
-        } catch (error) {
-            console.error('Failed fetching promos', error);
+        } catch (err) {
+            console.error('Failed fetching promos', err);
+            error.value = 'Gagal memuat promo';
         } finally {
             loading.value = false;
         }
@@ -23,6 +26,7 @@ export function usePromo() {
 
     const addPromo = async (input: PromoInput) => {
         loading.value = true;
+        error.value = null;
         try {
             const response = await apiJson('/promos', {
                 method: 'POST',
@@ -33,9 +37,10 @@ export function usePromo() {
 
             await fetchPromos();
             return data.data;
-        } catch (error) {
-            console.error('Failed creating promo', error);
-            throw error;
+        } catch (err: any) {
+            console.error('Failed creating promo', err);
+            error.value = err.message || 'Gagal membuat promo';
+            throw err;
         } finally {
             loading.value = false;
         }
@@ -43,6 +48,7 @@ export function usePromo() {
 
     const updatePromo = async (id: string, updates: Partial<PromoInput>) => {
         loading.value = true;
+        error.value = null;
         try {
             const response = await apiJson(`/promos/${id}`, {
                 method: 'PUT',
@@ -52,8 +58,10 @@ export function usePromo() {
             if (!data.status) throw new Error(data.message);
 
             await fetchPromos();
-        } catch (error) {
-            console.error('Failed updating promo', error);
+        } catch (err: any) {
+            console.error('Failed updating promo', err);
+            error.value = err.message || 'Gagal mengupdate promo';
+            throw err;
         } finally {
             loading.value = false;
         }
@@ -61,13 +69,16 @@ export function usePromo() {
 
     const deletePromo = async (id: string) => {
         loading.value = true;
+        error.value = null;
         try {
             await apiJson(`/promos/${id}`, {
                 method: 'DELETE'
             });
             await fetchPromos();
-        } catch (error) {
-            console.error('Failed deleting promo', error);
+        } catch (err: any) {
+            console.error('Failed deleting promo', err);
+            error.value = err.message || 'Gagal menghapus promo';
+            throw err;
         } finally {
             loading.value = false;
         }
@@ -81,6 +92,7 @@ export function usePromo() {
         promos,
         activePromos,
         loading,
+        error,
         fetchPromos,
         addPromo,
         updatePromo,

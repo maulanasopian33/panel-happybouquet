@@ -34,23 +34,20 @@ export function useInventory() {
     return materials.value.find(m => m.id.toString() === id.toString());
   };
 
-  const addMaterial = async (input: Omit<MaterialInput, 'photo'> & { photo?: File }) => {
+  const addMaterial = async (input: Omit<MaterialInput, 'photo'> & { photo?: string }) => {
     loading.value = true;
     try {
-      const formData = new FormData();
-      formData.append('name', input.name);
-      formData.append('category', input.category);
-      formData.append('unit', input.unit);
-      formData.append('price_per_unit', input.pricePerUnit.toString());
-      formData.append('stock', input.stock.toString());
-      formData.append('min_stock', input.minStock.toString());
-      if (input.photo) {
-        formData.append('photo', input.photo);
-      }
-
-      const response = await apiFetch('/materials', {
+      const response = await apiJson('/materials', {
         method: 'POST',
-        body: formData
+        body: JSON.stringify({
+          name: input.name,
+          category: input.category,
+          unit: input.unit,
+          price_per_unit: input.pricePerUnit,
+          stock: input.stock,
+          min_stock: input.minStock,
+          photo_url: input.photo || undefined,
+        })
       });
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
@@ -65,35 +62,21 @@ export function useInventory() {
     }
   };
 
-  const updateMaterial = async (id: string, input: Omit<Partial<MaterialInput>, 'photo'> & { photo?: File | string }) => {
+  const updateMaterial = async (id: string, input: Omit<Partial<MaterialInput>, 'photo'> & { photo?: string }) => {
     loading.value = true;
     try {
-      let body: any;
+      const jsonBody: any = {};
+      if (input.name) jsonBody.name = input.name;
+      if (input.category) jsonBody.category = input.category;
+      if (input.unit) jsonBody.unit = input.unit;
+      if (input.pricePerUnit !== undefined) jsonBody.price_per_unit = input.pricePerUnit;
+      if (input.stock !== undefined) jsonBody.stock = input.stock;
+      if (input.minStock !== undefined) jsonBody.min_stock = input.minStock;
+      if (input.photo) jsonBody.photo_url = input.photo;
 
-      if (input.photo && (input.photo as any) instanceof File) {
-        const formData = new FormData();
-        if (input.name) formData.append('name', input.name);
-        if (input.category) formData.append('category', input.category);
-        if (input.unit) formData.append('unit', input.unit);
-        if (input.pricePerUnit !== undefined) formData.append('price_per_unit', input.pricePerUnit.toString());
-        if (input.stock !== undefined) formData.append('stock', input.stock.toString());
-        if (input.minStock !== undefined) formData.append('min_stock', input.minStock.toString());
-        formData.append('photo', input.photo);
-        body = formData;
-      } else {
-        const jsonBody: any = {};
-        if (input.name) jsonBody.name = input.name;
-        if (input.category) jsonBody.category = input.category;
-        if (input.unit) jsonBody.unit = input.unit;
-        if (input.pricePerUnit !== undefined) jsonBody.price_per_unit = input.pricePerUnit.toString();
-        if (input.stock !== undefined) jsonBody.stock = input.stock.toString();
-        if (input.minStock !== undefined) jsonBody.min_stock = input.minStock.toString();
-        body = JSON.stringify(jsonBody);
-      }
-
-      const response = await apiFetch(`/materials/${id}`, {
+      const response = await apiJson(`/materials/${id}`, {
         method: 'PUT',
-        body
+        body: JSON.stringify(jsonBody)
       });
       const data = await response.json();
       if (!data.status) throw new Error(data.message);

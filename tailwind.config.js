@@ -22,6 +22,14 @@ export default {
         },
         slate: {
             850: '#151f32'
+        },
+        surface: {
+          50: '#f8fafc',
+          100: '#f1f5f9',
+          800: '#0f172a',
+          850: '#0c1322',
+          900: '#0a0f1e',
+          950: '#060a14',
         }
       },
       fontFamily: {
@@ -30,13 +38,19 @@ export default {
       },
       boxShadow: {
         'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.03)',
+        'soft-dark': '0 4px 20px -2px rgba(0, 0, 0, 0.25)',
         'glow-rose': '0 0 20px rgba(244, 63, 94, 0.15)',
+        'glow-rose-dark': '0 0 24px rgba(244, 63, 94, 0.2)',
         'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+        'glass-dark': '0 8px 32px 0 rgba(0, 0, 0, 0.35)',
+        'elevated': '0 1px 3px rgba(0,0,0,0.04), 0 6px 16px rgba(0,0,0,0.04)',
+        'elevated-dark': '0 1px 3px rgba(0,0,0,0.2), 0 6px 16px rgba(0,0,0,0.3)',
       },
       animation: {
         'fade-in': 'fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
         'slide-up': 'slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
         'scale-in': 'scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+        'spin-slow': 'spin 2s linear infinite',
       },
       keyframes: {
         fadeIn: {

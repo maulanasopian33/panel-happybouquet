@@ -67,3 +67,4 @@ export function useNotificationSSE() {
 
   return { connect, disconnect, unreadCount, resetUnread }
 }
+

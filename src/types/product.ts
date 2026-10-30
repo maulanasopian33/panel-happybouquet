@@ -1,7 +1,7 @@
 import type { OrderChannel, ProductChannelEntry } from './orderChannel';
 
 export type ProductCategory = 'bouquet' | 'box' | 'standing' | 'custom';
-export type ProductStatus = 'active' | 'draft' | 'archived';
+export type ProductStatus = 'active' | 'draft' | 'archived' | 'inactive';
 export type ProductType = 'ready' | 'preorder';
 
 export interface RecipeItem {
@@ -10,13 +10,14 @@ export interface RecipeItem {
 }
 
 export interface Product {
-    id: string;
+    id: string | number;
     name: string;
     slug?: string;
     description: string;
-    images?: string[]; // Keep for future-proofing
-    photo_url?: string; // Backend field
-    category?: ProductCategory | any;
+    images?: string[];
+    photo_url?: string;
+    category?: ProductCategory | { id: number; name: string; slug?: string } | any;
+    category_id?: number; // Backend snake_case field
     categoryId?: number;
     categoryData?: any;
     type?: ProductType;
@@ -25,22 +26,30 @@ export interface Product {
     baseCost?: number;
     laborCost?: number;
     sellingPrice?: number;
-    price?: number | string; // Backend field
+    price?: number;
     stock: number;
     recipe?: RecipeItem[];
     status?: ProductStatus;
-    is_active?: boolean; // Backend field
+    is_active?: boolean;
+    gbp_posted?: boolean;
+    gbp_posted_at?: string;
+    gbp_post_name?: string;
+    gbp_location?: string;
     createdAt: string;
     updatedAt: string;
 }
 
-export type ProductInput = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'categoryData' | 'orderChannels'> & {
-    categoryId?: number;
-    sellingPrice: number; // Required for form logic
-    laborCost: number; // Required for form logic
-    baseCost: number; // Required for form logic
+export type ProductInput = {
+    name: string;
+    description?: string;
+    sellingPrice: number;
+    categoryId?: number | null;
+    status?: ProductStatus;
     type: ProductType;
     preorder_duration?: number;
-    channelEntries?: ProductChannelEntry[]; // [{ channel_id, store_url? }]
-    photo?: File; // For image upload
+    laborCost?: number;
+    baseCost?: number;
+    recipe?: RecipeItem[];
+    channelEntries?: ProductChannelEntry[];
+    photo_url?: string | null;
 };

@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {
@@ -12,29 +12,24 @@ export default defineConfig({
     }
   },
   publicDir: 'public_assets',
-  server: {
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
-      },
-      '/storage': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
-      },
-      '/uploads': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
-      },
-      '/public/uploads': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
-      },
-      '/socket.io': {
-        target: 'http://127.0.0.1:5000',
-        changeOrigin: true,
-        ws: true,
+  // Proxy hanya aktif saat dev (npm run dev), diabaikan saat build (npm run build)
+  ...(command === 'serve' && {
+    server: {
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true,
+        },
+        '/public': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true,
+        },
+        '/socket.io': {
+          target: 'http://127.0.0.1:5000',
+          changeOrigin: true,
+          ws: true,
+        }
       }
     }
-  }
-})
+  })
+}))

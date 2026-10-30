@@ -1,3 +1,65 @@
+LATEST UPDATES - 27 September 2026
+===================================
+
+10. INTEGRASI REDIS CACHE MANAGEMENT (UPSTASH) — FITUR ADMIN BARU:
+    - Service baru: `src/services/cacheService.ts` — API client untuk 8 endpoint cache (list keys, get/set/delete key, flush all, stats, get/set TTL).
+    - View baru: `src/views/cache/CacheManagementView.vue` — UI lengkap dengan:
+      * Search keys dengan pattern (SCAN) + limit
+      * Stats cards: Memory used/peak, Connected clients, Total keys, Uptime, Redis version
+      * Keys list dengan click untuk detail
+      * Key detail: value (JSON formatted), TTL status (persisten/aktif/tidak ditemukan)
+      * Modal tambah key dengan JSON value + TTL opsional
+      * Modal atur expiry (detik atau milliseconds)
+      * Konfirmasi flush all dengan warning
+      * Copy key ke clipboard
+    - Route baru: `/cache` (admin only) di `src/router/index.ts`
+    - Navigasi sidebar: "Cache Management" di bawah "Pengaturan" di `src/layouts/DefaultLayout.vue` (icon Database)
+    - Build verified: `npm run build` success.
+
+Timestamp: 2026-09-27 14:00:00
+
+LATEST UPDATES - 6 September 2026
+==================================
+
+9. PERFORMANCE: LOADING STATES & ERROR HANDLING (Semua CRUD):
+   - Composables: tambah `error` ref ke useCategory, useBanner, usePromo, useOrderChannel, useOrder, useFinance.
+   - Composables: update/delete di useCategory, useBanner, usePromo sekarang throw error ke caller (sebelumnya swallowed).
+   - Composables: tambah error message Bahasa Indonesia untuk semua operasi CRUD.
+   - CategoryView: tombol Save disabled + spinner saat saving, tombol Delete disabled + spinner per-item, tombol "New Category" disabled saat loading.
+   - BannerView: tombol Save disabled + spinner saat saving, tombol Delete disabled + spinner per-item, tombol "New Banner" disabled saat loading.
+   - PromoListView: tambah try/catch ke handleSave & handleDelete, tombol Delete disabled + spinner per-item, tombol "New Promo" disabled saat loading.
+   - InventoryView: tombol Submit disabled + spinner saat saving, tombol Delete disabled + spinner per-item, tombol "Add Material" disabled saat loading.
+   - ResellerAdminView: tombol Approve/Suspend disabled + spinner per-reseller (actionLoading terpisah), tier dropdown disabled saat proses, tombol "Muat Ulang" disabled + spin icon.
+   - UserView: loading fetch dipisah dari saving (saving = proses save, loading = fetch), tombol Delete disabled + spinner per-user, UserModal dapat prop saving.
+   - OrderChannelView: tombol Toggle disabled + spinner (togglingId), tombol Delete disabled + spinner (deletingId), tombol "Tambah Platform" disabled saat loading.
+   - OrderFormView: fetch data onMounted ada loading UI spinner + teks "Memuat data order...", tombol submit disabled saat fetching.
+   - Build verified: `npm run build` success.
+
+Timestamp: 2026-09-06 14:00:00
+
+8. RESPONSIVE MOBILE-FIRST UI/UX (Produk Module):
+   - ProductListView: grid 2 kolom di mobile (320px), filter bar stack vertikal, table view responsive (sembunyi kolom次要 di mobile), pagination dengan icon di mobile, header lebih kompak.
+   - ProductCard: padding dikurangi di mobile (p-2.5 sm:p-4), font lebih kecil (text-xs sm:text-sm), icon buttons responsive.
+   - ProductFormView: header & container padding responsive, step indicator kompak, form card padding responsive, photo upload stack vertikal di mobile, recipe items wrap di mobile, nav buttons responsive.
+   - ProductDetailView: header responsive (truncatenama, tombol kompak), tabs full-width scrollable di mobile, content padding responsive, settings grid stack di mobile (grid-cols-1 sm:grid-cols-2), foto upload responsive.
+   - Konsisten gunakan spacing scale: p-2.5/p-3/p-4 sm:p-6, gap-2/gap-2.5 sm:gap-4, text-[11px]/text-xs sm:text-sm, rounded-xl sm:rounded-2xl.
+   - Breakpoints: mobile-first (default) → sm:640px → lg:1024px → xl:1440px.
+   - Build verified: `npm run build` success.
+
+7. REDESIGN MODUL PRODUK (UI/UX):
+   - ProductType diperluas: tambah 'inactive' ke ProductStatus.
+   - Product id diizinkan `string | number` (compat backend).
+   - ProductInput: field opsional diperjelas (categoryId nullable, photo nullable, recipe default []).
+   - ProductCard: emit id `string | number`, formatPrice handle undefined.
+   - ProductListView: grid/list toggle, bulk select + bulk delete, search, filter kategori/status/tipe, sort (name/price/date), pagination 12/page, skeleton loading, empty state, error state.
+   - ProductFormView: 3-step form (Info→Resep→Harga), validasi, photo upload preview, recipe builder, HPP/margin kalkulasi, order channels.
+   - ProductDetailView: 3-tab (Ringkasan/Resep/Pengaturan), stats cards, profit simulator, recipe management, order channels, delete confirm.
+   - Komponen baru: ConfirmModal, EmptyState, SearchInput (reusable).
+   - Fix semua TypeScript errors (null/undefined, type mismatches, optional chaining).
+   - Build verified: `npm run build` success (vue-tsc + vite).
+
+Timestamp: 2026-09-06 10:00:00
+
 LATEST UPDATES - 8 Agustus 2026
 ==============================
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useDarkMode } from '@/composables/useDarkMode';
 import { useFinance } from '@/composables/useFinance';
 import { useOrder } from '@/composables/useOrder';
 import { useInventory } from '@/composables/useInventory';
@@ -14,8 +15,11 @@ import {
     ArrowDown,
     Plus,
     MoreHorizontal,
-    AlertTriangle
+    AlertTriangle,
+    Eye
 } from 'lucide-vue-next'
+
+const { isDark } = useDarkMode();
 const { summary, fetchFundsSummary, loading: financeLoading, profitOrders, totalProfitOrders, fetchOrdersProfitList } = useFinance();
 const { orders, fetchOrders, loading: ordersLoading } = useOrder();
 const { lowStockMaterials, fetchMaterials } = useInventory();
@@ -29,7 +33,7 @@ const stats = computed(() => {
       change: 'Calculated', 
       changeType: 'increase', 
       icon: DollarSign, 
-      colorClass: 'text-emerald-600 bg-emerald-100' 
+      colorClass: 'text-emerald-600 bg-emerald-100 dark:text-emerald-400 dark:bg-emerald-900/30' 
     },
     { 
       name: 'Orders Today', 
@@ -37,7 +41,7 @@ const stats = computed(() => {
       change: 'Real-time', 
       changeType: 'increase', 
       icon: ShoppingBag, 
-      colorClass: 'text-rose-600 bg-rose-100' 
+      colorClass: 'text-rose-600 bg-rose-100 dark:text-rose-400 dark:bg-rose-900/30' 
     },
     { 
       name: 'Total Revenue', 
@@ -45,7 +49,7 @@ const stats = computed(() => {
       change: 'Gross', 
       changeType: 'increase', 
       icon: TrendingUp, 
-      colorClass: 'text-blue-600 bg-blue-100' 
+      colorClass: 'text-blue-600 bg-blue-100 dark:text-blue-400 dark:bg-blue-900/30' 
     },
     { 
       name: 'Waitlist', 
@@ -53,7 +57,7 @@ const stats = computed(() => {
       change: 'Pending', 
       changeType: 'decrease', 
       icon: Users, 
-      colorClass: 'text-amber-600 bg-amber-100' 
+      colorClass: 'text-amber-600 bg-amber-100 dark:text-amber-400 dark:bg-amber-900/30' 
     },
   ];
 });
@@ -62,12 +66,12 @@ const latestOrders = computed(() => {
     return orders.value.slice(0, 5);
 });
 
-const statusColors: any = {
-    'completed': 'text-emerald-700 bg-emerald-50 border-emerald-200',
-    'confirmed': 'text-blue-700 bg-blue-50 border-blue-200',
-    'in_production': 'text-purple-700 bg-purple-50 border-purple-200',
-    'pending': 'text-amber-700 bg-amber-50 border-amber-200',
-    'cancelled': 'text-rose-700 bg-rose-50 border-rose-200',
+const statusColors: Record<string, string> = {
+    'completed': 'badge-success',
+    'confirmed': 'badge-info',
+    'in_production': 'badge bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800',
+    'pending': 'badge-warning',
+    'cancelled': 'badge-danger',
 }
 
 const topProducts = computed(() => {
@@ -91,11 +95,18 @@ const topProducts = computed(() => {
   }));
 })
 
+// Watch for dark mode changes to update chart
 const chartOptions = computed(() => {
   const dates = profitOrders.value.map((o: any) => {
     const d = new Date(o.created_at);
     return `${d.getDate()}/${d.getMonth() + 1}`;
   });
+  
+  const isDarkMode = isDark.value;
+  const gridColor = isDarkMode ? 'rgba(255,255,255,0.04)' : '#f1f5f9';
+  const textColor = isDarkMode ? '#94a3b8' : '#94a3b8';
+  const themeMode = isDarkMode ? 'dark' as const : 'light' as const;
+  
   return {
     chart: {
       type: 'area' as const,
@@ -119,13 +130,13 @@ const chartOptions = computed(() => {
       categories: dates,
       axisBorder: { show: false },
       axisTicks: { show: false },
-      labels: { style: { colors: '#94a3b8' } }
+      labels: { style: { colors: textColor } }
     },
     yaxis: {
-      labels: { style: { colors: '#94a3b8' }, formatter: (value: number) => `Rp ${value.toLocaleString()}` }
+      labels: { style: { colors: textColor }, formatter: (value: number) => `Rp ${value.toLocaleString()}` }
     },
-    grid: { borderColor: '#f1f5f9', strokeDashArray: 4 },
-    theme: { mode: 'light' as const }
+    grid: { borderColor: gridColor, strokeDashArray: 4 },
+    theme: { mode: themeMode }
   };
 });
 
@@ -133,6 +144,11 @@ const chartSeries = computed(() => {
   const values = [...profitOrders.value].map((o: any) => parseInt(o.net_profit) || 0).reverse();
   return [{ name: 'Revenue', data: values }];
 });
+
+// Force chart re-render on theme change
+watch(isDark, () => {
+  // The computed will automatically update
+}, { deep: true });
 
 onMounted(async () => {
     fetchMaterials();
@@ -143,7 +159,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-8 animate-fade-in pb-10">
+  <div class="space-y-6 animate-fade-in pb-10">
     <!-- Header -->
     <PageHeader 
         title="Dashboard" 
@@ -151,10 +167,8 @@ onMounted(async () => {
         :breadcrumbs="[{ name: 'Dashboard', path: '/' }]"
     >
         <template #actions>
-            <button class="bg-white/80 backdrop-blur-md border border-slate-200/60 text-slate-700 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-white hover:shadow-soft focus:outline-none transition-all active:scale-95">
-                Export Report
-            </button>
-            <button @click="$router.push('/orders/create')" class="bg-linear-to-r from-rose-500 to-rose-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:shadow-glow-rose focus:outline-none transition-all flex items-center active:scale-95 border border-rose-400/30">
+            <button class="btn btn-secondary">Export Report</button>
+            <button @click="$router.push('/orders/create')" class="btn-primary">
                 <Plus class="w-4 h-4 mr-2" />
                 New Order
             </button>
@@ -162,41 +176,43 @@ onMounted(async () => {
     </PageHeader>
 
     <!-- Low Stock Alert -->
-    <div v-if="lowStockMaterials.length > 0" class="bg-linear-to-r from-amber-50 to-orange-50/50 border border-amber-200/60 rounded-2xl p-5 flex items-start gap-4 shadow-soft animate-scale-in">
-        <div class="bg-amber-100/80 p-2.5 rounded-xl shadow-sm">
-           <AlertTriangle class="w-6 h-6 text-amber-600" />
+    <div v-if="lowStockMaterials.length > 0" class="card border-amber-200/60 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/20 animate-scale-in">
+      <div class="card-body flex items-start gap-4">
+        <div class="bg-amber-100/80 dark:bg-amber-900/30 p-2.5 rounded-xl">
+           <AlertTriangle class="w-6 h-6 text-amber-600 dark:text-amber-400" />
         </div>
         <div class="flex-1">
-            <h3 class="text-sm font-bold text-amber-900">Inventory Warning!</h3>
-            <p class="text-sm text-amber-700 mt-1 leading-relaxed">
-                You have <span class="font-bold bg-amber-200/50 px-1.5 py-0.5 rounded-md">{{ lowStockMaterials.length }}</span> items running low on stock: 
-                <span class="font-medium italic text-amber-800">{{ lowStockMaterials.map((m: any) => m.name).join(', ') }}</span>.
+            <h3 class="text-sm font-bold text-amber-900 dark:text-amber-200">Inventory Warning!</h3>
+            <p class="text-sm text-amber-700 dark:text-amber-300 mt-1 leading-relaxed">
+                You have <span class="font-bold bg-amber-200/50 dark:bg-amber-800/50 px-1.5 py-0.5 rounded-md">{{ lowStockMaterials.length }}</span> items running low on stock: 
+                <span class="font-medium italic text-amber-800 dark:text-amber-200">{{ lowStockMaterials.map((m: any) => m.name).join(', ') }}</span>.
             </p>
         </div>
-        <button @click="$router.push('/inventory')" class="text-sm font-bold text-amber-700 hover:text-amber-900 bg-amber-100/50 hover:bg-amber-200/50 px-3 py-1.5 rounded-lg transition-colors">
-            Manage Stock &rarr;
+        <button @click="$router.push('/inventory')" class="btn btn-sm text-amber-700 dark:text-amber-300 bg-amber-100/50 dark:bg-amber-900/30 hover:bg-amber-200/50 dark:hover:bg-amber-800/50">
+            Manage Stock →
         </button>
+      </div>
     </div>
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-      <div v-for="stat in stats" :key="stat.name" class="glass overflow-hidden rounded-3xl hover:-translate-y-1 hover:shadow-lg transition-all duration-400 group relative">
-        <div class="absolute inset-0 bg-linear-to-br from-white/40 to-transparent pointer-events-none"></div>
+      <div v-for="stat in stats" :key="stat.name" class="card relative overflow-hidden hover:-translate-y-1 hover:shadow-elevated dark:hover:shadow-elevated-dark transition-all duration-400 group">
+        <div class="absolute inset-0 bg-linear-to-br from-white/40 to-transparent pointer-events-none dark:from-primary-500/5"></div>
         <div class="p-6 relative z-10">
             <div class="flex items-center justify-between mb-5">
                 <div :class="`p-3.5 rounded-2xl ${stat.colorClass} group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 shadow-sm`">
                     <component :is="stat.icon" class="h-6 w-6" />
                 </div>
-                 <div :class="`flex items-center text-xs font-bold px-2.5 py-1.5 rounded-xl ${stat.changeType === 'increase' ? 'text-emerald-700 bg-emerald-100/50 border border-emerald-200/50' : 'text-rose-700 bg-rose-100/50 border border-rose-200/50'}`">
-                     <component :is="stat.changeType === 'increase' ? ArrowUp : ArrowDown" class="h-3.5 w-3.5 mr-1" />
-                     {{ stat.change }}
-                 </div>
+                 <div :class="`flex items-center text-xs font-bold px-2.5 py-1.5 rounded-xl ${stat.changeType === 'increase' ? 'badge-success' : 'badge-danger'}`">
+                      <component :is="stat.changeType === 'increase' ? ArrowUp : ArrowDown" class="h-3.5 w-3.5 mr-1" />
+                      {{ stat.change }}
+                  </div>
             </div>
             <div>
-                 <dt class="text-sm font-bold text-slate-500 truncate mb-1.5 uppercase tracking-wider">
+                 <dt class="text-sm font-bold text-slate-500 dark:text-slate-400 truncate mb-1.5 uppercase tracking-wider">
                     {{ stat.name }}
                 </dt>
-                <dd class="text-3xl font-heading font-bold text-slate-900 tracking-tight">
+                <dd class="text-3xl font-heading font-bold text-slate-900 dark:text-white tracking-tight">
                     {{ stat.value }}
                 </dd>
             </div>
@@ -205,66 +221,66 @@ onMounted(async () => {
     </div>
     
     <!-- Revenue Chart -->
-    <div class="glass rounded-3xl p-6">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="text-xl font-heading font-bold text-slate-900">Revenue Trend</h3>
-            <select class="bg-slate-50 border border-slate-200 text-slate-700 text-sm font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-rose-500/20">
+    <div class="card">
+        <div class="card-header flex items-center justify-between">
+            <h3 class="text-xl font-heading font-bold text-slate-900 dark:text-white">Revenue Trend</h3>
+            <select class="select w-auto min-w-[160px]">
                 <option>Last 7 Days</option>
                 <option>This Month</option>
                 <option>This Year</option>
             </select>
         </div>
-        <div class="h-[300px]">
-            <VueApexCharts type="area" height="100%" :options="chartOptions" :series="chartSeries" />
+        <div class="card-body">
+            <div class="h-[300px]">
+                <VueApexCharts type="area" height="100%" :options="chartOptions" :series="chartSeries" />
+            </div>
         </div>
     </div>
 
     <!-- Recent Orders & Top Products Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Recent Orders (Spans 2 columns) -->
-        <div class="glass rounded-3xl lg:col-span-2 flex flex-col overflow-hidden">
-             <div class="px-8 py-6 border-b border-white/40 flex items-center justify-between bg-slate-50/30">
+        <div class="card lg:col-span-2 flex flex-col overflow-hidden">
+             <div class="card-header flex items-center justify-between">
                 <div>
-                    <h3 class="text-xl font-heading font-bold text-slate-900">Recent Orders</h3>
-                    <p class="text-sm text-slate-500 mt-0.5">Latest transactions from your store.</p>
+                    <h3 class="text-xl font-heading font-bold text-slate-900 dark:text-white">Recent Orders</h3>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Latest transactions from your store.</p>
                 </div>
-                 <button class="text-sm text-rose-600 hover:text-rose-700 font-bold bg-rose-50 hover:bg-rose-100 px-4 py-2 rounded-xl transition-colors">View All</button>
+                 <button class="btn btn-secondary btn-sm">View All</button>
              </div>
-             <div class="overflow-x-auto flex-1 p-2">
-                 <table class="min-w-full divide-y divide-slate-100/50">
+             <div class="table-container flex-1">
+                 <table class="table">
                     <thead>
                         <tr>
-                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-widest">Order</th>
-                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-widest">Customer</th>
-                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-widest">Status</th>
-                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-slate-400 uppercase tracking-widest">Amount</th>
-                            <th scope="col" class="relative px-6 py-4">
-                                <span class="sr-only">Actions</span>
-                            </th>
+                            <th scope="col">Order</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Amount</th>
+                            <th scope="col" class="text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100/50">
-                        <tr v-for="order in latestOrders" :key="order.id" @click="$router.push(`/orders/${order.id}`)" class="hover:bg-white/60 transition-colors group cursor-pointer rounded-2xl">
-                            <td class="px-6 py-4 whitespace-nowrap rounded-l-2xl">
-                                <div class="font-bold text-slate-900">{{ order.order_code }}</div>
-                                <div class="text-xs text-slate-400 font-medium">ID: {{ order.id }}</div>
+                    <tbody class="divide-y divide-slate-100/50 dark:divide-white/[0.04]">
+                        <tr v-for="order in latestOrders" :key="order.id" @click="$router.push(`/orders/${order.id}`)" class="hover:bg-white/60 dark:hover:bg-white/[0.02] transition-colors group cursor-pointer">
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <div class="font-bold text-slate-900 dark:text-white">{{ order.order_code }}</div>
+                                <div class="text-xs text-slate-400 dark:text-slate-500 font-medium">ID: {{ order.id }}</div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <div class="flex items-center">
-                                    <div class="h-9 w-9 rounded-xl bg-linear-to-br from-slate-100 to-slate-200 flex items-center justify-center text-sm font-black text-slate-500 mr-3 shadow-inner">
+                                    <div class="h-9 w-9 rounded-xl bg-slate-100 dark:bg-surface-800 flex items-center justify-center text-sm font-black text-slate-500 dark:text-slate-400 mr-3 shadow-inner">
                                         C
                                     </div>
-                                    <div class="text-sm font-bold text-slate-700">Customer #{{ order.customer_id }}</div>
+                                    <div class="text-sm font-bold text-slate-700 dark:text-slate-300">Customer #{{ order.customer_id }}</div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span :class="`px-3 py-1 inline-flex text-xs font-bold rounded-xl border capitalize ${statusColors[order.status]}`">
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <span :class="statusColors[order.status] || 'badge-neutral'">
                                     {{ order.status.replace('_', ' ') }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-black text-slate-900">Rp {{ parseInt(order.total_price).toLocaleString() }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-slate-400 rounded-r-2xl">
-                                <button class="hover:text-rose-600 p-2 rounded-xl hover:bg-rose-50 transition-colors">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-black text-slate-900 dark:text-white">Rp {{ parseInt(order.total_price).toLocaleString() }}</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-right">
+                                <button class="p-2 text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 dark:text-slate-400 dark:hover:text-primary-400 rounded-xl transition-colors" aria-label="More actions">
                                     <MoreHorizontal class="w-5 h-5" />
                                 </button>
                             </td>
@@ -275,30 +291,30 @@ onMounted(async () => {
         </div>
 
         <!-- Top Products -->
-        <div class="glass rounded-3xl flex flex-col overflow-hidden">
-            <div class="px-8 py-6 border-b border-white/40 bg-slate-50/30">
-                 <h3 class="text-xl font-heading font-bold text-slate-900">Top Sales</h3>
-                 <p class="text-sm text-slate-500 mt-0.5">Best performing this month.</p>
+        <div class="card flex flex-col overflow-hidden">
+            <div class="card-header">
+                 <h3 class="text-xl font-heading font-bold text-slate-900 dark:text-white">Top Sales</h3>
+                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Best performing this month.</p>
             </div>
-            <div class="p-8">
-                <ul class="space-y-7">
+            <div class="card-body flex-1">
+                <ul class="space-y-6">
                     <li v-for="product in topProducts" :key="product.name" class="flex items-center group cursor-pointer">
                         <div class="flex-shrink-0 relative">
-                            <div class="h-16 w-16 rounded-2xl bg-linear-to-br from-rose-50 to-pink-50 flex items-center justify-center text-3xl shadow-sm border border-rose-100/50 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">💐</div>
+                            <div class="h-16 w-16 rounded-2xl bg-linear-to-br from-rose-50 to-pink-50 dark:from-rose-900/20 dark:to-pink-900/20 flex items-center justify-center text-3xl shadow-sm border border-rose-100/50 dark:border-rose-900/20 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">💐</div>
                             <div class="absolute -top-2 -right-2 bg-emerald-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow-sm">
                                 {{ product.trend }}
                             </div>
                         </div>
-                        <div class="ml-5 flex-1">
-                            <p class="text-sm font-bold text-slate-900 group-hover:text-rose-600 transition-colors">{{ product.name }}</p>
-                            <p class="text-xs font-medium text-slate-500 mt-0.5">{{ product.sales }} Sales</p>
+                        <div class="ml-4 flex-1 min-w-0">
+                            <p class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors truncate">{{ product.name }}</p>
+                            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">{{ product.sales }} Sales</p>
                         </div>
-                        <div class="text-sm font-black text-slate-900">{{ product.revenue }}</div>
+                        <div class="text-sm font-black text-slate-900 dark:text-white">{{ product.revenue }}</div>
                     </li>
                 </ul>
-                <div class="mt-10">
-                     <button class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-4 rounded-2xl transition-all shadow-xl shadow-slate-900/20 flex items-center justify-center space-x-2 active:scale-95">
-                        <Plus class="h-5 w-5" />
+                <div class="mt-8">
+                     <button class="w-full btn-primary py-3.5">
+                        <Plus class="h-5 w-5 mr-2" />
                         <span>Add New Product</span>
                      </button>
                 </div>

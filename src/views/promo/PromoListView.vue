@@ -16,11 +16,13 @@ import {
     DollarSign
 } from 'lucide-vue-next';
 
-const { promos, loading, fetchPromos, addPromo, updatePromo, deletePromo } = usePromo();
+const { promos, loading, error, fetchPromos, addPromo, updatePromo, deletePromo } = usePromo();
 
 const searchQuery = ref('');
 const showModal = ref(false);
 const selectedPromo = ref<Promo | null>(null);
+const saving = ref(false);
+const deletingId = ref<string | null>(null);
 
 onMounted(() => {
     fetchPromos();
@@ -44,16 +46,30 @@ const openEditModal = (promo: Promo) => {
 };
 
 const handleSave = async (promoData: any) => {
-    if (selectedPromo.value) {
-        await updatePromo(selectedPromo.value.id, promoData);
-    } else {
-        await addPromo(promoData);
+    saving.value = true;
+    try {
+        if (selectedPromo.value) {
+            await updatePromo(selectedPromo.value.id, promoData);
+        } else {
+            await addPromo(promoData);
+        }
+    } catch (err: any) {
+        alert(err.message || 'Gagal menyimpan promo');
+    } finally {
+        saving.value = false;
     }
 };
 
 const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this promo?')) {
-        await deletePromo(id);
+        deletingId.value = id;
+        try {
+            await deletePromo(id);
+        } catch (err: any) {
+            alert(err.message || 'Gagal menghapus promo');
+        } finally {
+            deletingId.value = null;
+        }
     }
 };
 
@@ -80,7 +96,8 @@ const getStatusColor = (status: string) => {
             </div>
             <button 
                 @click="openCreateModal"
-                class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-rose-200 transition-all flex items-center justify-center gap-2"
+                :disabled="loading"
+                class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-rose-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <Plus class="w-5 h-5" />
                 New Promo
@@ -155,8 +172,9 @@ const getStatusColor = (status: string) => {
                             <button @click="openEditModal(promo)" class="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
                                 <Edit2 class="w-4 h-4" />
                             </button>
-                            <button @click="handleDelete(promo.id)" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                                <Trash2 class="w-4 h-4" />
+                            <button @click="handleDelete(promo.id)" :disabled="deletingId === promo.id" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center">
+                                <div v-if="deletingId === promo.id" class="animate-spin w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full"></div>
+                                <Trash2 v-else class="w-4 h-4" />
                             </button>
                         </div>
                     </div>

@@ -121,6 +121,12 @@ const router = createRouter({
           meta: { requiresAdmin: true }
         },
         {
+          path: '/media',
+          name: 'media',
+          component: () => import('../views/media/MediaLibraryView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
           path: '/channels',
           name: 'channels',
           component: () => import('../views/channel/OrderChannelView.vue'),
@@ -149,6 +155,12 @@ const router = createRouter({
           component: () => import('../views/logs/LogsAdminView.vue'),
           meta: { requiresAdmin: true }
         },
+        {
+          path: '/cache',
+          name: 'cache',
+          component: () => import('../views/cache/CacheManagementView.vue'),
+          meta: { requiresAdmin: true }
+        },
 
         // ==========================================
         // INTEGRASI (Admin Only)
@@ -163,6 +175,58 @@ const router = createRouter({
           path: '/admin/tiktok-settings',
           name: 'tiktok-settings',
           component: () => import('../views/settings/TikTokSettingView.vue'),
+          meta: { requiresAdmin: true }
+        },
+
+        // ==========================================
+        // GOOGLE BUSINESS PROFILE
+        // ==========================================
+        {
+          path: '/google-business',
+          name: 'google-business',
+          component: () => import('../views/settings/GoogleBusinessSettingView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/google-business/products',
+          name: 'gbp-products',
+          component: () => import('../views/google-business/GoogleBusinessProductsView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/google-business/locations',
+          name: 'gbp-locations',
+          component: () => import('../views/google-business/GoogleBusinessLocationsView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/google-business/reviews',
+          name: 'gbp-reviews',
+          component: () => import('../views/google-business/GoogleBusinessReviewsView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/google-business/posts',
+          name: 'gbp-posts',
+          component: () => import('../views/google-business/GoogleBusinessPostsView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/google-business/photos',
+          name: 'gbp-photos',
+          component: () => import('../views/google-business/GoogleBusinessPhotosView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/google-business/performance',
+          name: 'gbp-performance',
+          component: () => import('../views/google-business/GoogleBusinessPerformanceView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/google-business/map',
+          name: 'gbp-map',
+          component: () => import('../views/google-business/GoogleBusinessMapView.vue'),
           meta: { requiresAdmin: true }
         },
       ],
@@ -180,7 +244,7 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(setupRouteGuards)
+setupRouteGuards(router)
 
 export default router
 

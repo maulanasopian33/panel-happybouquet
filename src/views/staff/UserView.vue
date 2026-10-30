@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import type { User, UserInput } from '@/types/user'
 import { userService } from '@/services/userService'
 import UserModal from '@/components/user/UserModal.vue'
@@ -7,10 +7,14 @@ import { Plus, Edit3, Trash2, Search, Users, UserPlus, Filter } from 'lucide-vue
 
 const users = ref<User[]>([])
 const loading = ref(false)
+const saving = ref(false)
+const deletingId = ref<string | null>(null)
 const error = ref('')
 const searchQuery = ref('')
 const isModalOpen = ref(false)
 const editingUser = ref<User | undefined>(undefined)
+
+let searchTimeout: ReturnType<typeof setTimeout> | null = null
 
 const fetchUsers = async () => {
   loading.value = true
@@ -19,7 +23,6 @@ const fetchUsers = async () => {
     users.value = await userService.getUsers(searchQuery.value)
   } catch (err) {
     error.value = 'Failed to load users'
-    // Fallback Mock Data for demo if API fails
     if (import.meta.env.DEV) {
          console.warn('Using mock data due to API failure')
          users.value = [
@@ -39,15 +42,9 @@ const fetchUsers = async () => {
   }
 }
 
-// Local filtering for immediate feedback (optional, since API handles search)
-const filteredUsers = computed(() => {
-  if (!searchQuery.value) return users.value
-  const query = searchQuery.value.toLowerCase()
-  return users.value.filter((u) => 
-    u.name.toLowerCase().includes(query) ||
-    u.email.toLowerCase().includes(query) ||
-    u.role.toLowerCase().includes(query)
-  )
+watch(searchQuery, () => {
+  if (searchTimeout) clearTimeout(searchTimeout)
+  searchTimeout = setTimeout(() => fetchUsers(), 300)
 })
 
 onMounted(() => {
@@ -65,7 +62,7 @@ const openEditModal = (user: User) => {
 }
 
 const handleSave = async (data: UserInput) => {
-  loading.value = true
+  saving.value = true
   try {
     if (editingUser.value) {
       await userService.updateUser(editingUser.value.id, data)
@@ -77,20 +74,20 @@ const handleSave = async (data: UserInput) => {
   } catch (err) {
       alert('Failed to save user')
   } finally {
-      loading.value = false
+      saving.value = false
   }
 }
 
 const handleDelete = async (id: string) => {
   if (confirm('Are you sure you want to delete this user?')) {
-    loading.value = true
+    deletingId.value = id
     try {
       await userService.deleteUser(id)
       await fetchUsers()
     } catch (err) {
        alert('Failed to delete user')
     } finally {
-       loading.value = false
+       deletingId.value = null
     }
   }
 }
@@ -106,7 +103,8 @@ const handleDelete = async (id: string) => {
       </div>
       <button 
         @click="openAddModal" 
-        class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 transition-all hover:shadow-lg hover:shadow-rose-500/20"
+        :disabled="loading"
+        class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 transition-all hover:shadow-lg hover:shadow-rose-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Plus class="w-5 h-5 mr-2" />
         Add New User
@@ -122,7 +120,6 @@ const handleDelete = async (id: string) => {
         <input 
           type="text" 
           v-model="searchQuery"
-          @input="fetchUsers" 
           class="block w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-900 placeholder-gray-500 focus:outline-none focus:bg-white focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-colors sm:text-sm"
           placeholder="Search users..." 
         />
@@ -160,7 +157,7 @@ const handleDelete = async (id: string) => {
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="filteredUsers.length === 0" class="p-12 flex flex-col items-center justify-center text-center">
+      <div v-else-if="users.length === 0" class="p-12 flex flex-col items-center justify-center text-center">
         <div class="h-24 w-24 bg-rose-50 rounded-full flex items-center justify-center mb-4">
            <Users class="h-10 w-10 text-rose-300" />
         </div>
@@ -193,7 +190,7 @@ const handleDelete = async (id: string) => {
             </tr>
           </thead>
           <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="user in filteredUsers" :key="user.id" class="group hover:bg-gray-50/80 transition-colors">
+            <tr v-for="user in users" :key="user.id" class="group hover:bg-gray-50/80 transition-colors">
               <td class="px-6 py-4 whitespace-nowrap">
                 <div class="flex items-center">
                   <div class="flex-shrink-0 h-10 w-10">
@@ -228,8 +225,9 @@ const handleDelete = async (id: string) => {
                   <button @click="openEditModal(user)" class="text-gray-400 hover:text-indigo-600 p-1 rounded-md hover:bg-indigo-50 transition-colors" title="Edit">
                     <Edit3 class="w-4 h-4" />
                   </button>
-                  <button @click="handleDelete(user.id)" class="text-gray-400 hover:text-red-600 p-1 rounded-md hover:bg-red-50 transition-colors" title="Delete">
-                    <Trash2 class="w-4 h-4" />
+                  <button @click="handleDelete(user.id)" :disabled="deletingId === user.id" class="text-gray-400 hover:text-red-600 p-1 rounded-md hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center" title="Delete">
+                    <div v-if="deletingId === user.id" class="animate-spin w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full"></div>
+                    <Trash2 v-else class="w-4 h-4" />
                   </button>
                 </div>
               </td>
@@ -243,7 +241,7 @@ const handleDelete = async (id: string) => {
     <UserModal
       :is-open="isModalOpen"
       :user="editingUser"
-      :loading="loading"
+      :loading="saving"
       @close="isModalOpen = false"
       @save="handleSave"
     />

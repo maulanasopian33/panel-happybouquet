@@ -27,6 +27,8 @@ const isEditing = ref(false);
 const editingId = ref<number | null>(null);
 const searchQuery = ref('');
 const saving = ref(false);
+const deletingId = ref<number | null>(null);
+const togglingId = ref<number | null>(null);
 
 const form = ref<OrderChannelInput>({
   name: '',
@@ -96,21 +98,27 @@ const handleSave = async () => {
 };
 
 const handleToggleActive = async (channel: OrderChannel) => {
+  togglingId.value = channel.id;
   try {
     await updateChannel(channel.id, { is_active: !channel.is_active });
     toast.success(`Platform ${!channel.is_active ? 'diaktifkan' : 'dinonaktifkan'}`);
   } catch (err: any) {
     toast.error(err.message || 'Gagal mengubah status');
+  } finally {
+    togglingId.value = null;
   }
 };
 
 const handleDelete = async (channel: OrderChannel) => {
   if (!confirm(`Hapus platform "${channel.name}"? Tindakan ini tidak dapat dibatalkan.`)) return;
+  deletingId.value = channel.id;
   try {
     await deleteChannel(channel.id);
     toast.success('Platform berhasil dihapus');
   } catch (err: any) {
     toast.error(err.message || 'Gagal menghapus');
+  } finally {
+    deletingId.value = null;
   }
 };
 
@@ -134,8 +142,9 @@ const getChannelIcon = (channel: OrderChannel) => {
       </div>
       <button
         @click="openCreate"
+        :disabled="loading"
         id="btn-create-channel"
-        class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-xl font-bold hover:shadow-lg hover:shadow-rose-500/25 transition-all focus:outline-none active:scale-95 border border-rose-400/30 shrink-0"
+        class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-xl font-bold hover:shadow-lg hover:shadow-rose-500/25 transition-all focus:outline-none active:scale-95 border border-rose-400/30 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Plus class="w-5 h-5 mr-2" />
         Tambah Platform
@@ -215,30 +224,35 @@ const getChannelIcon = (channel: OrderChannel) => {
           <!-- Toggle -->
           <button
             @click="handleToggleActive(channel)"
+            :disabled="togglingId === channel.id || deletingId === channel.id"
             :title="channel.is_active ? 'Nonaktifkan' : 'Aktifkan'"
-            class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all focus:outline-none"
+            class="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
             :class="channel.is_active
               ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'"
           >
-            <component :is="channel.is_active ? ToggleRight : ToggleLeft" class="w-4 h-4" />
-            {{ channel.is_active ? 'Aktif' : 'Nonaktif' }}
+            <div v-if="togglingId === channel.id" class="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"></div>
+            <component v-else :is="channel.is_active ? ToggleRight : ToggleLeft" class="w-4 h-4" />
+            {{ togglingId === channel.id ? '...' : (channel.is_active ? 'Aktif' : 'Nonaktif') }}
           </button>
           <!-- Edit -->
           <button
             @click="openEdit(channel)"
+            :disabled="deletingId === channel.id"
             title="Edit"
-            class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all focus:outline-none"
+            class="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all focus:outline-none disabled:opacity-50"
           >
             <Pencil class="w-4 h-4" />
           </button>
           <!-- Delete -->
           <button
             @click="handleDelete(channel)"
+            :disabled="deletingId === channel.id || togglingId === channel.id"
             title="Hapus"
-            class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all focus:outline-none"
+            class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all focus:outline-none disabled:opacity-50 flex items-center justify-center"
           >
-            <Trash2 class="w-4 h-4" />
+            <div v-if="deletingId === channel.id" class="animate-spin w-4 h-4 border-2 border-rose-500 border-t-transparent rounded-full"></div>
+            <Trash2 v-else class="w-4 h-4" />
           </button>
         </div>
       </div>

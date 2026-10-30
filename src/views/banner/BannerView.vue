@@ -1,32 +1,32 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useBanner } from '@/composables/useBanner';
+import { getMediaUrl } from '@/lib/mediaUrl';
 import type { HeroBanner } from '@/types/banner';
+import MediaPicker from '@/components/media/MediaPicker.vue';
 import { 
     Image as ImageIcon, 
     Plus, 
     Edit2, 
     Trash2,
-    ExternalLink,
-    Upload,
-    ArrowUpDown
+    ExternalLink
 } from 'lucide-vue-next';
 
-const { banners, loading, fetchBanners, addBanner, updateBanner, deleteBanner } = useBanner();
-
-const API_BASE = import.meta.env.VITE_API_URL?.replace(/\/api$/, '') || '';
+const { banners, loading, error, fetchBanners, addBanner, updateBanner, deleteBanner } = useBanner();
 
 const showModal = ref(false);
 const isEditing = ref(false);
 const selectedBannerId = ref<number | null>(null);
-const fileInput = ref<HTMLInputElement | null>(null);
 const previewUrl = ref<string | null>(null);
+const saving = ref(false);
+const deletingId = ref<number | null>(null);
+const showMediaPicker = ref(false);
+const selectedMediaPath = ref<string | null>(null);
 
 const form = ref({
     title: '',
     link: '',
     order: 0,
-    image: null as File | null
 });
 
 onMounted(() => {
@@ -36,8 +36,9 @@ onMounted(() => {
 const openCreateModal = () => {
     isEditing.value = false;
     selectedBannerId.value = null;
-    form.value = { title: '', link: '', order: banners.value.length + 1, image: null };
+    form.value = { title: '', link: '', order: banners.value.length + 1 };
     previewUrl.value = null;
+    selectedMediaPath.value = null;
     showModal.value = true;
 };
 
@@ -48,51 +49,63 @@ const openEditModal = (banner: HeroBanner) => {
         title: banner.title || '', 
         link: banner.link || '', 
         order: banner.order,
-        image: null 
     };
-    previewUrl.value = banner.imageUrl.startsWith('http') ? banner.imageUrl : `${API_BASE}${banner.imageUrl}`;
+    previewUrl.value = getMediaUrl(banner.imageUrl);
+    selectedMediaPath.value = null;
     showModal.value = true;
 };
 
-const handleFileChange = (e: Event) => {
-    const target = e.target as HTMLInputElement;
-    if (target.files && target.files[0]) {
-        form.value.image = target.files[0];
-        previewUrl.value = URL.createObjectURL(target.files[0]);
-    }
+const handleMediaSelect = (media: any) => {
+    previewUrl.value = getMediaUrl(media.path);
+    selectedMediaPath.value = media.path;
+    showMediaPicker.value = false;
 };
 
 // Save actions are handled by saveAction below
 
 // Re-writing handleSave properly
 const saveAction = async () => {
+    saving.value = true;
     try {
-        const formData = new FormData();
-        if (form.value.title) formData.append('title', form.value.title);
-        if (form.value.link) formData.append('link', form.value.link);
-        formData.append('order', form.value.order.toString());
-        if (form.value.image) {
-            formData.append('photo', form.value.image);
+        if (!selectedMediaPath.value && !isEditing.value) {
+            alert('Pilih gambar dari Media Library terlebih dahulu');
+            saving.value = false;
+            return;
+        }
+
+        const payload: any = {
+            name: form.value.title || '',
+            price: '0',
+            link: form.value.link || '',
+            order: form.value.order.toString(),
+        };
+        if (selectedMediaPath.value) {
+            payload.imageUrl = getMediaUrl(selectedMediaPath.value);
         }
 
         if (isEditing.value && selectedBannerId.value) {
-            await updateBanner(selectedBannerId.value, formData);
+            await updateBanner(selectedBannerId.value, payload);
         } else {
-            if (!form.value.image) {
-                alert('Please upload an image for the new banner');
-                return;
-            }
-            await addBanner(formData);
+            await addBanner(payload);
         }
         showModal.value = false;
-    } catch (error) {
-        alert('Failed to save banner');
+    } catch (err: any) {
+        alert(err.message || 'Failed to save banner');
+    } finally {
+        saving.value = false;
     }
 }
 
 const handleDelete = async (id: number) => {
     if (confirm('Are you sure you want to delete this banner?')) {
-        await deleteBanner(id);
+        deletingId.value = id;
+        try {
+            await deleteBanner(id);
+        } catch (err: any) {
+            alert(err.message || 'Failed to delete banner');
+        } finally {
+            deletingId.value = null;
+        }
     }
 };
 </script>
@@ -110,7 +123,8 @@ const handleDelete = async (id: number) => {
             </div>
             <button 
                 @click="openCreateModal"
-                class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-rose-200 transition-all flex items-center justify-center gap-2"
+                :disabled="loading"
+                class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-rose-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <Plus class="w-5 h-5" />
                 New Banner
@@ -146,7 +160,7 @@ const handleDelete = async (id: number) => {
                 <!-- Image Preview -->
                 <div class="aspect-[21/9] bg-gray-100 relative overflow-hidden">
                     <img 
-                        :src="banner.imageUrl.startsWith('http') ? banner.imageUrl : `${API_BASE}${banner.imageUrl}`" 
+                        :src="getMediaUrl(banner.imageUrl)" 
                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     >
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6">
@@ -171,89 +185,116 @@ const handleDelete = async (id: number) => {
                         </button>
                         <button 
                             @click="handleDelete(banner.id)"
-                            class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-xl transition-colors"
+                            :disabled="deletingId === banner.id"
+                            class="p-2 bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                         >
-                            <Trash2 class="w-4 h-4" />
+                            <div v-if="deletingId === banner.id" class="animate-spin w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full"></div>
+                            <Trash2 v-else class="w-4 h-4" />
                         </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- simple Modal -->
-        <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div class="bg-white rounded-3xl w-full max-w-xl p-8 shadow-2xl maxHeight-[90vh] overflow-y-auto">
-                <h2 class="text-2xl font-bold text-gray-900 mb-6">
-                    {{ isEditing ? 'Edit Banner' : 'New Hero Banner' }}
-                </h2>
-                
-                <div class="space-y-6">
-                    <!-- Image Upload -->
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-2">Banner Image</label>
-                        <div 
-                            @click="fileInput?.click()"
-                            class="aspect-[21/9] rounded-2xl border-2 border-dashed border-gray-200 hover:border-rose-300 bg-gray-50 flex flex-col items-center justify-center cursor-pointer overflow-hidden relative group"
-                        >
-                            <img v-if="previewUrl" :src="previewUrl" class="w-full h-full object-cover">
-                            <div v-else class="flex flex-col items-center text-gray-400">
-                                <Upload class="w-10 h-10 mb-2" />
-                                <span class="font-bold">Click to upload image</span>
-                                <span class="text-xs">Recommended ratio 21:9</span>
+        <!-- Modal -->
+        <Teleport to="body">
+            <Transition name="modal">
+                <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <!-- Backdrop -->
+                    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="showModal = false" />
+                    <!-- Content -->
+                    <div class="relative bg-white rounded-3xl w-full max-w-xl p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                            {{ isEditing ? 'Edit Banner' : 'New Hero Banner' }}
+                        </h2>
+                        
+                        <div class="space-y-6">
+                            <!-- Image Upload -->
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Banner Image</label>
+                                <div 
+                                    @click="showMediaPicker = true"
+                                    class="aspect-[21/9] rounded-2xl border-2 border-dashed border-gray-200 hover:border-rose-300 bg-gray-50 flex flex-col items-center justify-center cursor-pointer overflow-hidden relative group"
+                                >
+                                    <img v-if="previewUrl" :src="previewUrl" class="w-full h-full object-cover">
+                                    <div v-else class="flex flex-col items-center text-gray-400">
+                                        <ImageIcon class="w-10 h-10 mb-2" />
+                                        <span class="font-bold">Klik untuk pilih gambar</span>
+                                        <span class="text-xs">dari Media Library</span>
+                                    </div>
+                                    <div v-if="previewUrl" class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                        <span class="text-white font-bold flex items-center gap-2"><ImageIcon class="w-5 h-5" /> Ganti Gambar</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div v-if="previewUrl" class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                                <span class="text-white font-bold flex items-center gap-2"><Upload class="w-5 h-5" /> Change Image</span>
-                            </div>
-                        </div>
-                        <input ref="fileInput" type="file" class="hidden" accept="image/*" @change="handleFileChange">
-                    </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Banner Title</label>
-                            <input 
-                                v-model="form.title"
-                                type="text"
-                                placeholder="Display title"
-                                class="w-full px-4 py-2 border rounded-xl focus:border-rose-500 outline-none"
-                            >
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-1">Banner Title</label>
+                                    <input 
+                                        v-model="form.title"
+                                        type="text"
+                                        placeholder="Display title"
+                                        class="w-full px-4 py-2 border rounded-xl focus:border-rose-500 outline-none"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 mb-1">Display Order</label>
+                                    <input 
+                                        v-model.number="form.order"
+                                        type="number"
+                                        class="w-full px-4 py-2 border rounded-xl focus:border-rose-500 outline-none"
+                                    >
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 mb-1">Redirect Link (URL)</label>
+                                <input 
+                                    v-model="form.link"
+                                    type="text"
+                                    placeholder="/category/1 or https://..."
+                                    class="w-full px-4 py-2 border rounded-xl focus:border-rose-500 outline-none"
+                                >
+                            </div>
                         </div>
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-1">Display Order</label>
-                            <input 
-                                v-model.number="form.order"
-                                type="number"
-                                class="w-full px-4 py-2 border rounded-xl focus:border-rose-500 outline-none"
+                        
+                        <div class="flex gap-4 mt-10">
+                            <button 
+                                @click="showModal = false"
+                                class="flex-1 py-4 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold rounded-2xl transition-colors"
                             >
+                                Cancel
+                            </button>
+                            <button 
+                                @click="saveAction"
+                                :disabled="saving"
+                                class="flex-1 py-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-lg shadow-rose-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            >
+                                <div v-if="saving" class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
+                                {{ saving ? 'Saving...' : 'Save Banner' }}
+                            </button>
                         </div>
                     </div>
-                    
-                    <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Redirect Link (URL)</label>
-                        <input 
-                            v-model="form.link"
-                            type="text"
-                            placeholder="/category/1 or https://..."
-                            class="w-full px-4 py-2 border rounded-xl focus:border-rose-500 outline-none"
-                        >
-                    </div>
                 </div>
-                
-                <div class="flex gap-4 mt-10">
-                    <button 
-                        @click="showModal = false"
-                        class="flex-1 py-4 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold rounded-2xl transition-colors"
-                    >
-                        Cancel
-                    </button>
-                    <button 
-                        @click="saveAction"
-                        class="flex-1 py-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-lg shadow-rose-200 transition-colors"
-                    >
-                        Save Banner
-                    </button>
-                </div>
-            </div>
-        </div>
+            </Transition>
+        </Teleport>
     </div>
+
+    <MediaPicker
+        :show="showMediaPicker"
+        @select="handleMediaSelect"
+        @close="showMediaPicker = false"
+    />
 </template>
+
+<style scoped>
+.modal-enter-active,
+.modal-leave-active {
+    transition: opacity 0.2s ease;
+}
+.modal-enter-from,
+.modal-leave-to {
+    opacity: 0;
+}
+</style>

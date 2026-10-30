@@ -81,7 +81,7 @@
                 <span class="font-medium text-slate-700 bg-white/60 px-3 py-1.5 rounded-lg border border-slate-200/50">Customer #{{ order.customer_id }}</span>
               </td>
               <td class="py-4 px-6 font-bold text-slate-900 text-lg">
-                Rp {{ parseInt(String(order.total_price || 0)).toLocaleString() }}
+                Rp {{ Number(order.total_price || 0).toLocaleString() }}
               </td>
               <td class="py-4 px-6">
                   <span :class="[
