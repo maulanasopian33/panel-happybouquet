@@ -50,9 +50,19 @@ const doughnutChartOptions = {
 onMounted(() => {
   const API_URL = import.meta.env.VITE_API_URL || '/api';
 
+  // Backend kini wajib JWT di handshake; ambil dari cookie hb_token jika ada,
+  // fallback ke localStorage untuk kompatibilitas pengembangan lokal.
+  // shortcut: hanya cookie httpOnly (tidak bisa dibaca JS); backend dual-mode
+  // tetap menerima via cookie — token kosong hanya akan ditolak join_admin_analytics.
+  const rawCookie = document.cookie.split('; ').find(r => r.startsWith('hb_token='));
+  const cookieToken = rawCookie ? rawCookie.split('=')[1] : '';
+  const token = cookieToken || localStorage.getItem('token') || '';
+
   socket = io(API_URL.replace(/\/api$/, ''), {
     reconnectionDelayMax: 10000,
-    transports: ['websocket', 'polling']
+    transports: ['websocket', 'polling'],
+    withCredentials: true,
+    auth: { token: token ? `Bearer ${token}` : '' }
   });
 
   socket.on('connect', () => {
