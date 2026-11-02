@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Artefak deploy
+/deploy/
+/deploy.tar.gz
+
 # Environment files
 .env
 .env.*

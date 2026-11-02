@@ -10,6 +10,13 @@ LATEST UPDATES - 02 November 2026
 
 Timestamp: 2026-11-02 22:30:00
 
+12. SKRIP DEPLOY — `deploy-local.sh`:
+    - Deploy dari Git Bash (pola sama dengan storefront `deploy-local.sh`): cek SSH → build (vue-tsc + vite) → kemas `dist/` + `.htaccess` (SPA catch-all) → scp ke `happy-bouquet/panel` → bersihkan `assets/` lama (hash berubah tiap build) + ekstrak.
+    - Tanpa npm ci / restart Passenger — panel SPA statis, Apache menyajikan file langsung.
+    - `.gitignore`: tambah `/deploy/` + `/deploy.tar.gz`.
+
+Timestamp: 2026-11-02 23:10:00
+
 LATEST UPDATES - 27 September 2026
 ===================================
 
