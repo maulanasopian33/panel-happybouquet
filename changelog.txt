@@ -1,3 +1,15 @@
+LATEST UPDATES - 02 November 2026
+===================================
+
+11. PENGATURAN TOKO — KELENGKAPAN API #5 (audit FE↔BE):
+    - Composable baru: `src/composables/useSetting.ts` — GET publik + PUT admin `/settings` (kontrak field sama dengan storefront `composables/useStoreSettings.ts`: brand_name, whatsapp_number, email, address, hours, instagram_url, tiktok_url, shopee_url, tiktok_shop_url).
+    - View baru: `src/views/settings/StoreSettingView.vue` — form 9 field data toko (alamat textarea) dengan status loading/saving/pesan sukses; field opsional link marketplace kosong = tombol tidak tampil di storefront.
+    - Route `/settings` (`meta.requiresAdmin`) + menu sidebar "Pengaturan → Pengaturan Toko".
+    - Test baru: `tests/useSetting.spec.ts` (mock fetch, GET terisi + PUT gagal melempar).
+    - Backend terkait: repo `api` commit `✨ feat(settings)` — tabel StoreSettings, GET publik + PUT admin-only, alias `/api/analytics`.
+
+Timestamp: 2026-11-02 22:30:00
+
 LATEST UPDATES - 27 September 2026
 ===================================
 

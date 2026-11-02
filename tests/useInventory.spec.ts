@@ -40,21 +40,20 @@ describe('useInventory', () => {
     expect(loading.value).toBe(false);
   });
 
-  it('addMaterial should use FormData when photo is present', async () => {
+  it('addMaterial should send JSON with photo_url when photo is present', async () => {
     (global.fetch as any).mockResolvedValue({
       json: () => Promise.resolve({ status: true, data: { id: 2, name: 'Lily' } })
     });
 
     const { addMaterial } = useInventory();
-    const photoFile = new File([''], 'test.png', { type: 'image/png' });
-    const input: MaterialInput & { photo?: File } = {
+    const input: MaterialInput & { photo?: string } = {
       name: 'Lily',
       category: 'flower',
       unit: 'stem',
       pricePerUnit: 5000,
       stock: 50,
       minStock: 10,
-      photo: photoFile
+      photo: '/public/uploads/materials/lily.png'
     };
 
     await addMaterial(input);
@@ -65,8 +64,10 @@ describe('useInventory', () => {
     const fetchOptions = fetchCall[1];
     
     expect(fetchOptions.method).toBe('POST');
-    expect(fetchOptions.body).toBeInstanceOf(FormData);
-    expect(fetchOptions.body.get('name')).toBe('Lily');
-    expect(fetchOptions.body.get('photo')).toBe(photoFile);
+    // Kode memakai JSON + photo_url (string), bukan FormData + File
+    expect(typeof fetchOptions.body).toBe('string');
+    const parsedBody = JSON.parse(fetchOptions.body);
+    expect(parsedBody.name).toBe('Lily');
+    expect(parsedBody.photo_url).toBe('/public/uploads/materials/lily.png');
   });
 });

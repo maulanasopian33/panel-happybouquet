@@ -272,6 +272,7 @@ const navItems: NavItem[] = [
     icon: Settings, 
     adminOnly: true,
     children: [
+        { name: 'Pengaturan Toko', path: '/settings' },
         { name: 'Banner Depan', path: '/banners' },
         { name: 'Media Library', path: '/media' },
         { name: 'Platform Order', path: '/channels' },

@@ -133,6 +133,12 @@ const router = createRouter({
           meta: { requiresAdmin: true }
         },
         {
+          path: '/settings',
+          name: 'store-settings',
+          component: () => import('../views/settings/StoreSettingView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
           path: '/users',
           name: 'users',
           component: () => import('../views/staff/UserView.vue'),
