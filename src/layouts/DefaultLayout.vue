@@ -120,7 +120,7 @@
             <!-- Breadcrumbs or Title -->
             <div class="hidden sm:flex flex-col">
                 <p class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Application</p>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-white font-heading tracking-tight leading-none">
+                <h1 class="text-2xl font-bold text-slate-900 dark:white font-heading tracking-tight leading-none">
                     {{ currentRouteName }}
                 </h1>
             </div>
@@ -244,6 +244,17 @@ const navItems: NavItem[] = [
     ]
   },
   { 
+    name: 'Analitik Web', 
+    icon: BarChart3, 
+    adminOnly: true,
+    children: [
+        { name: 'Realtime & Bot Intel', path: '/admin/analytics' },
+        { name: 'Trafik & Akuisisi', path: '/admin/analytics/traffic' },
+        { name: 'Konversi & Funnel', path: '/admin/analytics/conversion' },
+        { name: 'Kecepatan & Web Vitals', path: '/admin/analytics/performance' },
+    ]
+  },
+  { 
     name: 'Integrasi', 
     icon: Activity, 
     adminOnly: true,
@@ -280,7 +291,6 @@ const navItems: NavItem[] = [
         { name: 'Staff Admin', path: '/users' },
         { name: 'Notifikasi', path: '/notifications' },
         { name: 'Log Aplikasi', path: '/logs', adminOnly: true },
-        { name: 'Realtime Analytics', path: '/admin/analytics' },
         { name: 'Cache Management', path: '/cache', adminOnly: true },
     ]
   },
