@@ -57,7 +57,7 @@ const fetchStatus = async () => {
   loadingStatus.value = true
   try {
     status.value = await aiService.status()
-    if (!model.value || !status.value.models.includes(model.value)) {
+    if (!model.value || !(status.value.models || []).includes(model.value)) {
       model.value = status.value.model
     }
   } catch (err) {
@@ -208,7 +208,7 @@ onMounted(fetchStatus)
               v-model="model"
               class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
             >
-              <option v-if="model && !status?.models.includes(model)" :value="model">{{ model }}</option>
+              <option v-if="model && !(status?.models || []).includes(model)" :value="model">{{ model }}</option>
               <option v-for="item in status?.models || []" :key="item" :value="item">{{ item }}</option>
             </select>
           </div>

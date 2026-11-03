@@ -3,7 +3,7 @@ import { apiJson } from '@/lib/apiFetch'
 export interface AiStatus {
   configured: boolean
   model: string
-  models: string[]
+  models?: string[]
 }
 
 export interface AiUsage {
