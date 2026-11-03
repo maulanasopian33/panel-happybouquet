@@ -37,6 +37,14 @@ Timestamp: 2026-11-03 22:25:00
 
 Timestamp: 2026-11-03 23:05:00
 
+13. INTEGRASI AI — DROPDOWN PILIH MODEL:
+    - Select "Model" di halaman `/ai`, opsinya diambil dari `GET /api/ai/status` (`models`), jadi mengikuti model yang benar-benar tersedia di Gemini.
+    - `aiService.ts`: `AiStatus.models` + `model` opsional di payload generate/chat.
+    - Saat status dimuat, model terpilih diisi default dari backend lalu dikirim per request.
+    - Build verified: `npm run build` success.
+
+Timestamp: 2026-11-03 23:40:00
+
 LATEST UPDATES - 27 September 2026
 ===================================
 

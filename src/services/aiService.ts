@@ -3,6 +3,7 @@ import { apiJson } from '@/lib/apiFetch'
 export interface AiStatus {
   configured: boolean
   model: string
+  models: string[]
 }
 
 export interface AiUsage {
@@ -22,6 +23,7 @@ export interface AiResult {
 
 export interface AiGeneratePayload {
   prompt: string
+  model?: string
   systemInstruction?: string
   temperature?: number
   maxOutputTokens?: number
@@ -31,6 +33,7 @@ export interface AiGeneratePayload {
 
 export interface AiChatPayload {
   messages: Array<{ role: 'user' | 'model' | 'assistant'; text: string }>
+  model?: string
   systemInstruction?: string
   temperature?: number
   maxOutputTokens?: number

@@ -24,6 +24,7 @@ const result = ref<AiResult | null>(null)
 
 const prompt = ref('')
 const systemInstruction = ref('')
+const model = ref('')
 const temperature = ref(0.7)
 const maxOutputTokens = ref(1024)
 const jsonMode = ref(false)
@@ -56,6 +57,9 @@ const fetchStatus = async () => {
   loadingStatus.value = true
   try {
     status.value = await aiService.status()
+    if (!model.value || !status.value.models.includes(model.value)) {
+      model.value = status.value.model
+    }
   } catch (err) {
     error.value = (err as Error).message || 'Gagal memuat status AI'
   } finally {
@@ -76,6 +80,7 @@ const run = async () => {
   try {
     result.value = await aiService.generate({
       prompt: prompt.value,
+      model: model.value || undefined,
       systemInstruction: systemInstruction.value || undefined,
       temperature: temperature.value,
       maxOutputTokens: maxOutputTokens.value,
@@ -195,6 +200,17 @@ onMounted(fetchStatus)
                 {{ preset.label }}
               </button>
             </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Model</label>
+            <select
+              v-model="model"
+              class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+            >
+              <option v-if="model && !status?.models.includes(model)" :value="model">{{ model }}</option>
+              <option v-for="item in status?.models || []" :key="item" :value="item">{{ item }}</option>
+            </select>
           </div>
 
           <div>
