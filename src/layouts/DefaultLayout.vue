@@ -250,6 +250,7 @@ const navItems: NavItem[] = [
     children: [
         { name: 'Posting TikTok', path: '/post-tiktok' },
         { name: 'Pengaturan TikTok', path: '/admin/tiktok-settings' },
+        { name: 'Integrasi AI', path: '/ai' },
     ]
   },
   { 

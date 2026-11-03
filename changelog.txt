@@ -28,6 +28,15 @@ LATEST UPDATES - 3 November 2026
 
 Timestamp: 2026-11-03 22:25:00
 
+12. INTEGRASI AI GEMINI — HALAMAN `/ai`:
+    - `src/services/aiService.ts` (baru): client `status()`, `generate()`, `chat()` ke backend `/api/ai`.
+    - `src/views/settings/AiIntegrationView.vue` (baru): kartu status konfigurasi + model, playground (system instruction, prompt, temperature slider, max tokens, mode JSON), 3 preset (Deskripsi Produk, Caption Instagram, Ringkas Ulasan), hasil dengan latency & token usage, tombol salin.
+    - Route `/ai` (`meta.requiresAdmin`) + menu sidebar "Integrasi → Integrasi AI".
+    - Catatan reuse: fitur lain cukup memakai backend `src/services/geminiService.js`; panel cukup `aiService`.
+    - `npm run build` sukses (hanya warning chunk >500 kB yang sudah ada sebelumnya).
+
+Timestamp: 2026-11-03 23:05:00
+
 LATEST UPDATES - 27 September 2026
 ===================================
 

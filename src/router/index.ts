@@ -172,6 +172,12 @@ const router = createRouter({
         // INTEGRASI (Admin Only)
         // ==========================================
         {
+          path: '/ai',
+          name: 'ai-integration',
+          component: () => import('../views/settings/AiIntegrationView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
           path: '/post-tiktok',
           name: 'post-tiktok',
           component: () => import('../views/user/TikTokPostView.vue'),
