@@ -4,7 +4,7 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
       <div>
         <h1 class="text-3xl font-heading font-bold text-slate-900 tracking-tight">Orders</h1>
-        <p class="text-sm font-medium text-slate-500 mt-1">Manage all incoming bouquet orders.</p>
+        <p class="text-sm font-medium text-slate-500 mt-1">Manage all incoming bouquet orders across channels.</p>
       </div>
       <div class="flex items-center space-x-3 w-full sm:w-auto">
         <!-- Add Order Button -->
@@ -17,26 +17,43 @@
 
     <!-- Filters & Search -->
     <div class="glass p-4 rounded-2xl flex flex-col md:flex-row gap-4 items-center justify-between border border-white/60">
-      <div class="relative w-full md:w-96">
+      <div class="relative w-full md:w-80">
         <Search class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
         <input 
           v-model="searchQuery" 
           type="text" 
-          placeholder="Search by Order ID or Customer..." 
-          class="w-full pl-11 pr-4 py-2.5 bg-white/50 border border-slate-200/60 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-rose-500/10 focus:border-rose-400 transition-all font-medium"
+          placeholder="Search Order ID or Customer..." 
+          class="w-full pl-11 pr-4 py-2.5 bg-white/50 border border-slate-200/60 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-rose-500/10 focus:border-rose-400 transition-all font-medium text-sm"
         >
       </div>
       
-      <div class="flex items-center space-x-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
-         <button 
-            v-for="status in ['all', 'pending', 'confirmed', 'in_production', 'completed', 'cancelled']" 
-            :key="status"
-            @click="filterStatus = status"
-            class="px-5 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all focus:outline-none"
-            :class="filterStatus === status ? 'bg-linear-to-r from-slate-800 to-slate-900 text-white shadow-md' : 'bg-white/50 text-slate-600 hover:bg-white border border-slate-200/60 hover:shadow-soft'"
-         >
-            {{ status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ') }}
-         </button>
+      <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <!-- Channel Filter (T13: Multi-Channel Order Filtering) -->
+        <select 
+          v-model="filterChannel" 
+          class="px-3.5 py-2.5 bg-white/80 border border-slate-200/60 text-slate-800 rounded-xl text-xs font-bold focus:outline-none focus:ring-4 focus:ring-rose-500/10 focus:border-rose-400 transition-all cursor-pointer shadow-xs"
+        >
+          <option value="all">Semua Channel</option>
+          <option value="Web">🌐 Web</option>
+          <option value="WhatsApp">💬 WhatsApp</option>
+          <option value="Shopee">🛒 Shopee</option>
+          <option value="TikTok">🎵 TikTok</option>
+          <option value="Direct">🏪 Direct / Kasir</option>
+          <option value="Reseller">🤝 Reseller</option>
+        </select>
+
+        <!-- Status Filter Pills -->
+        <div class="flex items-center space-x-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-hide">
+           <button 
+              v-for="status in ['all', 'pending', 'confirmed', 'in_production', 'completed', 'cancelled']" 
+              :key="status"
+              @click="filterStatus = status"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all focus:outline-none"
+              :class="filterStatus === status ? 'bg-linear-to-r from-slate-800 to-slate-900 text-white shadow-xs' : 'bg-white/50 text-slate-600 hover:bg-white border border-slate-200/60 hover:shadow-soft'"
+           >
+              {{ status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ') }}
+           </button>
+        </div>
       </div>
     </div>
 
@@ -64,6 +81,7 @@
             <tr class="bg-white/40 border-b border-slate-200/50">
               <th class="py-5 px-6 font-black text-slate-400 uppercase tracking-widest text-[10px]">Order ID</th>
               <th class="py-5 px-6 font-black text-slate-400 uppercase tracking-widest text-[10px]">Customer</th>
+              <th class="py-5 px-6 font-black text-slate-400 uppercase tracking-widest text-[10px]">Channel</th>
               <th class="py-5 px-6 font-black text-slate-400 uppercase tracking-widest text-[10px]">Total Price</th>
               <th class="py-5 px-6 font-black text-slate-400 uppercase tracking-widest text-[10px]">Status</th>
               <th class="py-5 px-6 font-black text-slate-400 uppercase tracking-widest text-[10px]">Payment</th>
@@ -74,21 +92,32 @@
             <tr v-for="order in filteredOrders" :key="order.id" class="hover:bg-white/60 transition-colors group">
               <td class="py-4 px-6">
                  <span class="font-bold text-slate-900 group-hover:text-rose-600 transition-colors">{{ order.order_code }}</span>
-                 <p class="text-[10px] font-bold tracking-wider text-slate-400 mt-1">{{ new Date(order.createdAt).toLocaleDateString() }}</p>
+                 <p class="text-[10px] font-bold tracking-wider text-slate-400 mt-1">{{ new Date(order.createdAt).toLocaleDateString('id-ID') }}</p>
               </td>
               <td class="py-4 px-6">
-                <!-- Fallback since User info might not be eager loaded yet -->
-                <span class="font-medium text-slate-700 bg-white/60 px-3 py-1.5 rounded-lg border border-slate-200/50">Customer #{{ order.customer_id }}</span>
+                <span class="font-medium text-slate-800 bg-white/60 px-3 py-1.5 rounded-lg border border-slate-200/50">
+                  {{ order.customer_name || (order.customer ? order.customer.name : `Customer #${order.customer_id}`) }}
+                </span>
+                <p v-if="order.customer_phone" class="text-[10px] text-slate-400 font-medium mt-1 pl-1">{{ order.customer_phone }}</p>
               </td>
-              <td class="py-4 px-6 font-bold text-slate-900 text-lg">
-                Rp {{ Number(order.total_price || 0).toLocaleString() }}
+              <td class="py-4 px-6">
+                <!-- Channel Badge (T13: Multi-Channel Order Tagging) -->
+                <span :class="[
+                  'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border inline-flex items-center gap-1',
+                  channelColors[order.channel || 'Direct'] || 'bg-slate-100 text-slate-600 border-slate-200'
+                ]">
+                  {{ channelIcons[order.channel || 'Direct'] || '' }} {{ order.channel || 'Direct' }}
+                </span>
+              </td>
+              <td class="py-4 px-6 font-bold text-slate-900 text-base">
+                Rp {{ Number(order.total_price || 0).toLocaleString('id-ID') }}
               </td>
               <td class="py-4 px-6">
                   <span :class="[
                       'px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border',
                       statusColors[order.status] || 'bg-slate-100 text-slate-600 border-slate-200'
                   ]">
-                      {{ order.status.replace('_', ' ') }}
+                      {{ (order.status || 'pending').replace('_', ' ') }}
                   </span>
               </td>
               <td class="py-4 px-6">
@@ -127,6 +156,7 @@ onMounted(() => {
 
 const searchQuery = ref('');
 const filterStatus = ref('all');
+const filterChannel = ref('all');
 
 const statusColors: Record<string, string> = {
     pending: 'bg-amber-100 text-amber-700 border border-amber-200',
@@ -136,16 +166,41 @@ const statusColors: Record<string, string> = {
     cancelled: 'bg-red-100 text-red-700 border border-red-200'
 };
 
+const channelColors: Record<string, string> = {
+    Web: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    WhatsApp: 'bg-green-50 text-green-700 border-green-200',
+    Shopee: 'bg-orange-50 text-orange-700 border-orange-200',
+    TikTok: 'bg-purple-50 text-purple-700 border-purple-200',
+    Direct: 'bg-slate-50 text-slate-700 border-slate-200',
+    Reseller: 'bg-blue-50 text-blue-700 border-blue-200'
+};
+
+const channelIcons: Record<string, string> = {
+    Web: '🌐',
+    WhatsApp: '💬',
+    Shopee: '🛒',
+    TikTok: '🎵',
+    Direct: '🏪',
+    Reseller: '🤝'
+};
+
 const filteredOrders = computed(() => {
   return orders.value.filter(order => {
+    // Channel Filter
+    if (filterChannel.value !== 'all') {
+      const ch = (order.channel || 'Direct').toLowerCase();
+      if (ch !== filterChannel.value.toLowerCase()) return false;
+    }
+
     // Status Filter
     if (filterStatus.value !== 'all' && order.status !== filterStatus.value) return false;
     
     // Search Filter
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase();
-      // Match order_code
-      if (order.order_code.toLowerCase().includes(q)) return true;
+      if (order.order_code && order.order_code.toLowerCase().includes(q)) return true;
+      const custName = (order.customer_name || (order.customer ? order.customer.name : '')).toLowerCase();
+      if (custName.includes(q)) return true;
       return false;
     }
     
