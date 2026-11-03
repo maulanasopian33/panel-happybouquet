@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { cacheService, type CacheKey, type CacheKeysResponse, type CacheStats } from '@/services/cacheService'
+import { ref, onMounted, computed, watch } from 'vue'
+import { cacheService, type CacheKey, type CacheKeysResponse, type CacheStats, type CacheSource } from '@/services/cacheService'
 import { 
   Database, 
   RefreshCw, 
@@ -27,6 +27,7 @@ import {
 const keys = ref<CacheKeysResponse | null>(null)
 const selectedKey = ref<CacheKey | null>(null)
 const stats = ref<CacheStats | null>(null)
+const source = ref<CacheSource>('upstash')
 const loadingKeys = ref(false)
 const loadingKey = ref(false)
 const loadingStats = ref(false)
@@ -87,7 +88,7 @@ const fetchKeys = async () => {
   loadingKeys.value = true
   error.value = ''
   try {
-    keys.value = await cacheService.listKeys(searchPattern.value, searchLimit.value)
+    keys.value = await cacheService.listKeys(searchPattern.value, searchLimit.value, source.value)
   } catch (err) {
     error.value = (err as Error).message || 'Gagal memuat keys'
   } finally {
@@ -98,7 +99,7 @@ const fetchKeys = async () => {
 const fetchStats = async () => {
   loadingStats.value = true
   try {
-    stats.value = await cacheService.getStats()
+    stats.value = await cacheService.getStats(source.value)
   } catch (err) {
     console.error('Failed to load stats:', err)
   } finally {
@@ -110,7 +111,7 @@ const viewKey = async (key: string) => {
   loadingKey.value = true
   error.value = ''
   try {
-    selectedKey.value = await cacheService.getKey(key)
+    selectedKey.value = await cacheService.getKey(key, source.value)
   } catch (err) {
     error.value = (err as Error).message || 'Gagal memuat key'
     selectedKey.value = null
@@ -123,7 +124,7 @@ const deleteKey = async (key: string) => {
   if (!confirm(`Hapus key "${key}"?`)) return
   loadingAction.value = true
   try {
-    await cacheService.deleteKey(key)
+    await cacheService.deleteKey(key, source.value)
     success.value = `Key "${key}" berhasil dihapus`
     fetchKeys()
     if (selectedKey.value?.key === key) {
@@ -145,7 +146,7 @@ const handleSetKey = async () => {
   try {
     const value = parseJsonSafe(newValue.value)
     const ttl = newTTL.value ? parseInt(newTTL.value, 10) : undefined
-    await cacheService.setKey({ key: newKey.value, value, ttl })
+    await cacheService.setKey({ key: newKey.value, value, ttl, source: source.value })
     success.value = `Key "${newKey.value}" berhasil disimpan`
     showSetKeyModal.value = false
     newKey.value = ''
@@ -166,7 +167,7 @@ const handleSetExpiry = async () => {
     const payload: any = {}
     if (expiryTTL.value) payload.ttl = parseInt(expiryTTL.value, 10)
     if (expiryTTLMs.value) payload.ttlMs = parseInt(expiryTTLMs.value, 10)
-    await cacheService.setKeyExpiry(expiryKey.value, payload)
+    await cacheService.setKeyExpiry(expiryKey.value, payload, source.value)
     success.value = `Expiry untuk "${expiryKey.value}" berhasil diatur`
     showExpiryModal.value = false
     expiryKey.value = ''
@@ -187,7 +188,7 @@ const handleFlushAll = async () => {
   if (!confirm('PERINGATAN: Ini akan menghapus SEMUA cache Redis. Lanjutkan?')) return
   loadingAction.value = true
   try {
-    await cacheService.flushAll()
+    await cacheService.flushAll(source.value)
     success.value = 'Semua cache berhasil dihapus (FLUSHALL)'
     showFlushConfirm.value = false
     fetchKeys()
@@ -237,6 +238,12 @@ onMounted(() => {
   fetchKeys()
   fetchStats()
 })
+
+watch(source, () => {
+  selectedKey.value = null
+  fetchKeys()
+  fetchStats()
+})
 </script>
 
 <template>
@@ -251,6 +258,14 @@ onMounted(() => {
         <p class="mt-1 text-sm text-gray-500">Kelola cache Redis: lihat, tambah, hapus, atur TTL, dan flush cache.</p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <select
+          v-model="source"
+          class="px-3 py-2.5 text-sm border border-gray-300 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-rose-500"
+          title="Pilih instance Redis"
+        >
+          <option value="upstash">Upstash (cache Nuxt)</option>
+          <option value="local">Local Redis (analytics)</option>
+        </select>
         <button
           @click="fetchKeys; fetchStats"
           class="inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 transition-all"

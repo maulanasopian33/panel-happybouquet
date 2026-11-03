@@ -17,6 +17,17 @@ Timestamp: 2026-11-02 22:30:00
 
 Timestamp: 2026-11-02 23:10:00
 
+LATEST UPDATES - 3 November 2026
+================================
+
+11. CACHE MANAGEMENT — PILIHAN SUMBER UPSTASH / LOCAL:
+    - Tambah selector sumber di halaman `/cache`: "Upstash (cache Nuxt)" (default) dan "Local Redis (analytics)".
+    - `cacheService.ts`: semua method menerima `source` (`local`|`upstash`), dikirim via query/body.
+    - Ganti sumber otomatis memuat ulang keys & stats dan mereset detail key.
+    - Build verified: `npm run build` success.
+
+Timestamp: 2026-11-03 22:25:00
+
 LATEST UPDATES - 27 September 2026
 ===================================
 
