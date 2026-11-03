@@ -45,6 +45,12 @@ Timestamp: 2026-11-03 23:05:00
 
 Timestamp: 2026-11-03 23:40:00
 
+14. FIX (AI) — PANEL CRASH `undefined.includes`:
+    - `status.models` opsional (`AiStatus.models?`); template & `fetchStatus` memakai `(status?.models || [])`.
+    - Penyebab: panel baru dibuka terhadap backend lama yang belum mengembalikan `models` → TypeError saat render.
+
+Timestamp: 2026-11-04 00:05:00
+
 LATEST UPDATES - 27 September 2026
 ===================================
 
