@@ -12,6 +12,16 @@ export interface StoreSettings {
   tiktok_url: string;
   shopee_url: string;
   tiktok_shop_url: string;
+  // SEO & Webmaster Settings (CR-0006)
+  seo_meta_title?: string;
+  seo_meta_description?: string;
+  seo_meta_keywords?: string;
+  seo_canonical_url?: string;
+  seo_og_image?: string;
+  seo_google_verification?: string;
+  seo_bing_verification?: string;
+  seo_robots_directive?: string;
+  seo_llms_summary?: string;
 }
 
 export function useSetting() {
