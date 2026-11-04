@@ -22,6 +22,19 @@ export interface StoreSettings {
   seo_bing_verification?: string;
   seo_robots_directive?: string;
   seo_llms_summary?: string;
+  // Dynamic Content & CMS Settings (CR-0007)
+  shipping_options?: string;
+  payment_methods_config?: string;
+  store_bank_accounts?: string;
+  home_trust_stats?: string;
+  home_trust_badges?: string;
+  home_testimonials?: string;
+  store_faqs?: string;
+  about_brand_story?: string;
+  about_values?: string;
+  page_shipping_content?: string;
+  page_terms_content?: string;
+  page_privacy_content?: string;
 }
 
 export function useSetting() {
