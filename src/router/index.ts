@@ -151,6 +151,24 @@ const router = createRouter({
           meta: { requiresAdmin: true }
         },
         {
+          path: '/admin/analytics/traffic',
+          name: 'analytics-traffic',
+          component: () => import('../views/analytics/AnalyticsTrafficView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/admin/analytics/conversion',
+          name: 'analytics-conversion',
+          component: () => import('../views/analytics/AnalyticsConversionView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/admin/analytics/performance',
+          name: 'analytics-performance',
+          component: () => import('../views/analytics/AnalyticsPerformanceView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
           path: '/notifications',
           name: 'notifications',
           component: () => import('../views/notification/NotificationView.vue'),
