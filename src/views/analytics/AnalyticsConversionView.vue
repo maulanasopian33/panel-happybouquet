@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { apiJson } from '@/lib/apiFetch';
 import {
   Filter,
@@ -11,7 +11,8 @@ import {
   ExternalLink,
   MessageCircle,
   CreditCard,
-  Percent
+  Percent,
+  Layers
 } from 'lucide-vue-next';
 
 const selectedRange = ref<'7d' | '30d' | 'all'>('7d');
@@ -29,6 +30,140 @@ const summary = ref<any>({
 const funnel = ref<any[]>([]);
 const productPerformance = ref<any[]>([]);
 const channelDistribution = ref<any[]>([]);
+
+// ==================== APEXCHARTS CONFIGURATION ====================
+// 1. Horizontal Bar Chart: Corong Belanja 5 Tahap (Shopping Funnel)
+const funnelChartSeries = computed(() => [
+  {
+    name: 'Jumlah Pengguna',
+    data: funnel.value.map(f => f.count)
+  }
+]);
+
+const funnelChartOptions = computed(() => ({
+  chart: {
+    type: 'bar',
+    height: 280,
+    toolbar: { show: false },
+    fontFamily: 'inherit',
+    animations: {
+      enabled: true,
+      easing: 'easeinout',
+      speed: 700
+    }
+  },
+  plotOptions: {
+    bar: {
+      horizontal: true,
+      borderRadius: 6,
+      barHeight: '55%',
+      distributed: true,
+      dataLabels: {
+        position: 'bottom'
+      }
+    }
+  },
+  colors: ['#059669', '#10b981', '#34d399', '#6ee7b7', '#a7f3d0'],
+  dataLabels: {
+    enabled: true,
+    textAnchor: 'start',
+    style: {
+      colors: ['#1f2937'],
+      fontSize: '11px',
+      fontWeight: 700
+    },
+    formatter: function (val: number, opt: any) {
+      const idx = opt.dataPointIndex;
+      const step = funnel.value[idx];
+      const rateText = step?.rate_from_prev ? ` (${step.rate_from_prev})` : '';
+      return `${val.toLocaleString('id-ID')} Pengguna${rateText}`;
+    },
+    offsetX: 10
+  },
+  xaxis: {
+    categories: funnel.value.map(f => f.name),
+    labels: {
+      style: { colors: '#9ca3af', fontSize: '11px', fontWeight: 600 },
+      formatter: (val: number) => Math.round(val).toLocaleString('id-ID')
+    },
+    axisBorder: { show: false },
+    axisTicks: { show: false }
+  },
+  yaxis: {
+    labels: {
+      style: { colors: '#374151', fontSize: '12px', fontWeight: 700 }
+    }
+  },
+  grid: {
+    borderColor: '#f3f4f6',
+    strokeDashArray: 4
+  },
+  tooltip: {
+    theme: 'light',
+    y: {
+      formatter: (val: number, opt: any) => {
+        const step = funnel.value[opt.dataPointIndex];
+        return `${val.toLocaleString('id-ID')} pengguna (Lanjut: ${step?.rate_from_prev || '-'}, Drop: ${step?.drop_off || '-'})`;
+      }
+    }
+  },
+  legend: { show: false }
+}));
+
+// 2. Donut Chart: Saluran Pemesanan Multi-Channel
+const channelDonutSeries = computed(() => {
+  if (channelDistribution.value.length === 0) return [1];
+  return channelDistribution.value.map(c => Number(c.count) || 0);
+});
+
+const channelDonutOptions = computed(() => ({
+  chart: {
+    type: 'donut',
+    height: 240,
+    fontFamily: 'inherit'
+  },
+  labels: channelDistribution.value.length > 0 ? channelDistribution.value.map(c => c.channel) : ['Belum ada pesanan'],
+  colors: ['#10b981', '#f43f5e', '#f59e0b', '#3b82f6', '#8b5cf6'],
+  stroke: { width: 2, colors: ['#ffffff'] },
+  dataLabels: {
+    enabled: true,
+    formatter: (val: number) => `${Math.round(val)}%`
+  },
+  legend: {
+    position: 'bottom',
+    fontSize: '11px',
+    markers: { radius: 10 }
+  },
+  tooltip: {
+    y: {
+      formatter: (val: number) => `${val.toLocaleString('id-ID')} pesanan`
+    }
+  },
+  plotOptions: {
+    pie: {
+      donut: {
+        size: '68%',
+        labels: {
+          show: true,
+          name: { show: true, fontSize: '11px', color: '#6b7280' },
+          value: {
+            show: true,
+            fontSize: '18px',
+            fontWeight: 800,
+            formatter: (val: string) => Number(val).toLocaleString('id-ID')
+          },
+          total: {
+            show: true,
+            label: 'Total Pesanan',
+            fontSize: '11px',
+            color: '#9ca3af',
+            formatter: () => summary.value.total_conversions.toLocaleString('id-ID')
+          }
+        }
+      }
+    }
+  }
+}));
 
 const fetchConversionData = async () => {
   loading.value = true;
@@ -158,52 +293,58 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
       </div>
     </div>
 
-    <!-- Visual 5-Stage Funnel -->
+    <!-- Visual 5-Stage Funnel with ApexCharts -->
     <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-6">
-      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
         <div>
           <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
             <Filter class="w-4 h-4 text-emerald-600" />
-            Corong Belanja 5 Tahap (Shopping Funnel &amp; Drop-off)
+            Corong Belanja 5 Tahap (ApexCharts Funnel &amp; Drop-off)
           </h2>
           <p class="text-xs text-gray-400 mt-0.5">Mendeteksi pada tahap mana calon pembeli paling banyak membatalkan niat belanja.</p>
         </div>
-        <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-          Konversi Akhir: {{ summary.overall_conversion_rate }}
+        <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full self-start sm:self-auto">
+          Tingkat Konversi Final: {{ summary.overall_conversion_rate }}
         </span>
       </div>
 
-      <!-- Funnel Progress Bars -->
-      <div class="space-y-4 pt-2">
+      <!-- ApexCharts Funnel Bar Chart -->
+      <div>
+        <div v-if="funnel.length === 0" class="h-64 flex items-center justify-center text-xs text-gray-400 font-semibold">
+          Belum ada data aktivitas corong belanja pada rentang waktu ini.
+        </div>
+        <div v-else>
+          <apexchart
+            type="bar"
+            height="280"
+            :options="funnelChartOptions"
+            :series="funnelChartSeries"
+          />
+        </div>
+      </div>
+
+      <!-- Funnel Progress Metrics Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2">
         <div
           v-for="step in funnel"
           :key="step.step"
-          class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-2 transition-all hover:border-gray-200"
+          class="p-3.5 rounded-xl border border-gray-100 bg-gray-50/70 space-y-1.5 transition-all hover:border-gray-200"
         >
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2.5">
-              <span class="w-6 h-6 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-xs">
-                {{ step.step }}
-              </span>
-              <span class="font-bold text-gray-800 text-sm">{{ step.name }}</span>
-            </div>
-            <div class="flex items-center gap-4 text-xs font-semibold">
-              <span class="text-gray-900 font-black text-sm">{{ step.count.toLocaleString('id-ID') }} Pengguna</span>
-              <span class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                Lanjut: {{ step.rate_from_prev }}
-              </span>
-              <span v-if="step.step > 1" class="text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                Drop: {{ step.drop_off }}
-              </span>
-            </div>
+          <div class="flex items-center justify-between">
+            <span class="w-5 h-5 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-[10px]">
+              {{ step.step }}
+            </span>
+            <span class="text-[11px] font-bold text-gray-400">Tahap {{ step.step }}</span>
           </div>
-
-          <!-- Progress Bar -->
-          <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
-            <div
-              class="h-full rounded-full transition-all duration-700"
-              :style="{ width: `${Math.max(5, (step.count / (funnel[0]?.count || 1)) * 100)}%`, backgroundColor: step.color }"
-            ></div>
+          <p class="font-bold text-gray-800 text-xs truncate">{{ step.name }}</p>
+          <p class="text-base font-black text-gray-900">{{ step.count.toLocaleString('id-ID') }}</p>
+          <div class="flex items-center gap-2 text-[10px] font-semibold pt-1 border-t border-gray-200/60">
+            <span class="text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+              {{ step.rate_from_prev }}
+            </span>
+            <span v-if="step.step > 1" class="text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">
+              Drop: {{ step.drop_off }}
+            </span>
           </div>
         </div>
       </div>
@@ -250,35 +391,44 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
         </div>
       </div>
 
-      <!-- Multi-Channel Order Outbound -->
+      <!-- Multi-Channel Order Outbound (ApexCharts Donut) -->
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
             <ExternalLink class="w-4 h-4 text-emerald-600" />
             Saluran Pemesanan (Multi-Channel)
           </h2>
-          <span class="text-xs text-gray-400">Omset</span>
+          <span class="text-xs text-gray-400">Distribusi</span>
         </div>
 
-        <div class="space-y-3 pt-1">
-          <div
-            v-for="ch in channelDistribution"
-            :key="ch.channel"
-            class="p-3.5 rounded-xl border border-gray-100 bg-gray-50/50 space-y-2 text-xs"
-          >
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-gray-800 flex items-center gap-1.5">
-                <MessageCircle v-if="ch.channel.includes('WhatsApp')" class="w-4 h-4 text-emerald-500" />
-                <ShoppingCart v-else-if="ch.channel.includes('Web')" class="w-4 h-4 text-rose-500" />
-                <ShoppingBag v-else class="w-4 h-4 text-amber-500" />
-                {{ ch.channel }}
-              </span>
-              <span class="font-black text-gray-900">{{ ch.count }} Pesanan</span>
-            </div>
+        <div class="pt-1">
+          <apexchart
+            type="donut"
+            height="240"
+            :options="channelDonutOptions"
+            :series="channelDonutSeries"
+          />
 
-            <div class="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-gray-100">
-              <span>Porsi: {{ ch.percentage }}%</span>
-              <span class="font-bold text-emerald-700 font-mono">{{ ch.revenue }}</span>
+          <!-- Detail List Channels -->
+          <div class="space-y-2 mt-4 pt-3 border-t border-gray-100">
+            <div
+              v-for="ch in channelDistribution"
+              :key="ch.channel"
+              class="p-2.5 rounded-lg border border-gray-100 bg-gray-50/60 flex items-center justify-between text-xs"
+            >
+              <div class="truncate max-w-[150px]">
+                <p class="font-bold text-gray-800 flex items-center gap-1.5">
+                  <MessageCircle v-if="ch.channel.includes('WhatsApp')" class="w-3.5 h-3.5 text-emerald-500" />
+                  <ShoppingCart v-else-if="ch.channel.includes('Web')" class="w-3.5 h-3.5 text-rose-500" />
+                  <ShoppingBag v-else class="w-3.5 h-3.5 text-amber-500" />
+                  {{ ch.channel }}
+                </p>
+                <p class="text-[10px] text-gray-400">{{ ch.percentage }}% dari total pesanan</p>
+              </div>
+              <div class="text-right">
+                <p class="font-black text-gray-900">{{ ch.count }} Order</p>
+                <p class="text-[10px] text-emerald-700 font-bold font-mono">{{ ch.revenue }}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -288,3 +438,4 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
 
   </div>
 </template>
+

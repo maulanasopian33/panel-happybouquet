@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { apiJson } from '@/lib/apiFetch';
 import {
   TrendingUp,
@@ -13,7 +13,8 @@ import {
   Calendar,
   Layers,
   Share2,
-  RefreshCw
+  RefreshCw,
+  PieChart
 } from 'lucide-vue-next';
 
 const selectedRange = ref<'today' | '7d' | '30d'>('7d');
@@ -34,6 +35,141 @@ const devices = ref<any[]>([]);
 const browsers = ref<any[]>([]);
 const landingPages = ref<any[]>([]);
 const utmCampaigns = ref<any[]>([]);
+
+// ==================== APEXCHARTS CONFIGURATION ====================
+// 1. Area Chart: Tren Pageviews & Pengunjung Unik
+const trafficChartSeries = computed(() => [
+  {
+    name: 'Tayangan Halaman (Views)',
+    data: trend.value.map(t => t.pageviews)
+  },
+  {
+    name: 'Pengunjung Unik (Visitors)',
+    data: trend.value.map(t => t.unique_visitors)
+  }
+]);
+
+const trafficChartOptions = computed(() => ({
+  chart: {
+    type: 'area',
+    height: 300,
+    toolbar: { show: false },
+    fontFamily: 'inherit',
+    zoom: { enabled: false },
+    animations: {
+      enabled: true,
+      easing: 'easeinout',
+      speed: 600
+    }
+  },
+  colors: ['#f43f5e', '#6366f1'],
+  fill: {
+    type: 'gradient',
+    gradient: {
+      shadeIntensity: 1,
+      opacityFrom: 0.45,
+      opacityTo: 0.05,
+      stops: [0, 95, 100]
+    }
+  },
+  stroke: {
+    curve: 'smooth',
+    width: 2.5
+  },
+  dataLabels: { enabled: false },
+  xaxis: {
+    categories: trend.value.map(t => {
+      if (!t.date) return '';
+      const parts = t.date.split('-');
+      return parts.length >= 3 ? `${parts[2]}/${parts[1]}` : t.date;
+    }),
+    labels: {
+      style: { colors: '#9ca3af', fontSize: '11px', fontWeight: 600 }
+    },
+    axisBorder: { show: false },
+    axisTicks: { show: false }
+  },
+  yaxis: {
+    labels: {
+      style: { colors: '#9ca3af', fontSize: '11px' },
+      formatter: (val: number) => Math.round(val).toLocaleString('id-ID')
+    }
+  },
+  grid: {
+    borderColor: '#f3f4f6',
+    strokeDashArray: 4,
+    padding: { left: 10, right: 10 }
+  },
+  tooltip: {
+    shared: true,
+    intersect: false,
+    theme: 'light',
+    y: {
+      formatter: (val: number) => `${val.toLocaleString('id-ID')} kunjungan`
+    }
+  },
+  legend: {
+    position: 'top',
+    horizontalAlign: 'right',
+    fontSize: '12px',
+    markers: { radius: 12 }
+  }
+}));
+
+// 2. Donut Chart: Distribusi Sumber Saluran (Channels)
+const channelDonutSeries = computed(() => {
+  if (channels.value.length === 0) return [1];
+  return channels.value.map(c => Number(c.count) || 0);
+});
+
+const channelDonutOptions = computed(() => ({
+  chart: {
+    type: 'donut',
+    height: 250,
+    fontFamily: 'inherit'
+  },
+  labels: channels.value.length > 0 ? channels.value.map(c => c.name) : ['Belum ada data'],
+  colors: ['#f43f5e', '#8b5cf6', '#3b82f6', '#10b981', '#f59e0b', '#ec4899'],
+  stroke: { width: 2, colors: ['#ffffff'] },
+  dataLabels: {
+    enabled: true,
+    formatter: (val: number) => `${Math.round(val)}%`
+  },
+  legend: {
+    position: 'bottom',
+    fontSize: '11px',
+    markers: { radius: 10 }
+  },
+  tooltip: {
+    y: {
+      formatter: (val: number) => `${val.toLocaleString('id-ID')} kunjungan`
+    }
+  },
+  plotOptions: {
+    pie: {
+      donut: {
+        size: '68%',
+        labels: {
+          show: true,
+          name: { show: true, fontSize: '12px', color: '#6b7280' },
+          value: {
+            show: true,
+            fontSize: '18px',
+            fontWeight: 800,
+            formatter: (val: string) => Number(val).toLocaleString('id-ID')
+          },
+          total: {
+            show: true,
+            label: 'Total Kunjungan',
+            fontSize: '11px',
+            color: '#9ca3af',
+            formatter: () => summary.value.total_pageviews.toLocaleString('id-ID')
+          }
+        }
+      }
+    }
+  }
+}));
 
 const fetchTrafficData = async () => {
   loading.value = true;
@@ -66,11 +202,6 @@ onMounted(() => {
 const changeRange = (range: 'today' | '7d' | '30d') => {
   selectedRange.value = range;
   fetchTrafficData();
-};
-
-const maxTrendViews = () => {
-  if (trend.value.length === 0) return 100;
-  return Math.max(...trend.value.map(t => t.pageviews), 10);
 };
 </script>
 
@@ -132,7 +263,7 @@ const maxTrendViews = () => {
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.total_pageviews.toLocaleString('id-ID') }}</p>
         <span class="text-[11px] text-emerald-600 font-semibold flex items-center gap-0.5">
-          <ArrowUpRight class="w-3.5 h-3.5" /> +12.4% vs periode lalu
+          <ArrowUpRight class="w-3.5 h-3.5" /> Data Realtime Backend
         </span>
       </div>
 
@@ -142,8 +273,8 @@ const maxTrendViews = () => {
           <Compass class="w-4 h-4 text-indigo-500" />
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.total_sessions.toLocaleString('id-ID') }}</p>
-        <span class="text-[11px] text-emerald-600 font-semibold flex items-center gap-0.5">
-          <ArrowUpRight class="w-3.5 h-3.5" /> +8.1% vs periode lalu
+        <span class="text-[11px] text-indigo-600 font-semibold flex items-center gap-0.5">
+          <ArrowUpRight class="w-3.5 h-3.5" /> Total Browsing Sesi
         </span>
       </div>
 
@@ -173,91 +304,169 @@ const maxTrendViews = () => {
           <Layers class="w-4 h-4 text-emerald-500" />
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.overall_bounce_rate }}</p>
-        <span class="text-[11px] text-emerald-600 font-medium">Sangat Sehat (&lt; 30%)</span>
+        <span class="text-[11px] text-emerald-600 font-medium">Kualitas Trafik Bersih</span>
       </div>
     </div>
 
-    <!-- Main Trend & Channels Section -->
+    <!-- Main Trend & Channels Section with ApexCharts -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       
-      <!-- Trend Chart Card -->
+      <!-- Trend Area Chart Card -->
       <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
             <Calendar class="w-4 h-4 text-rose-600" />
-            Grafik Tren Kunjungan Harian
+            Grafik Tren Kunjungan Harian (ApexCharts)
           </h2>
-          <span class="text-xs text-gray-400">Pageviews &amp; Unique Visitors</span>
+          <span class="text-xs text-gray-400">Interaktif &amp; Real-time</span>
         </div>
 
-        <!-- Visual Bar Chart -->
-        <div class="pt-4">
-          <div class="h-64 flex items-end gap-3 sm:gap-6 border-b border-gray-100 pb-2">
-            <div
-              v-for="t in trend"
-              :key="t.date"
-              class="flex-1 flex flex-col items-center gap-2 h-full justify-end group relative"
-            >
-              <!-- Tooltip Hover -->
-              <div class="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-12 bg-gray-900 text-white text-[10px] font-bold py-1 px-2.5 rounded-lg pointer-events-none whitespace-nowrap shadow-lg z-20">
-                {{ t.pageviews }} Views ({{ t.unique_visitors }} Visitors)
-              </div>
-
-              <!-- Bar Container -->
-              <div class="w-full flex items-end justify-center gap-1 h-full">
-                <!-- Pageviews Bar -->
-                <div
-                  class="w-full max-w-[20px] bg-rose-500 rounded-t-md transition-all duration-500 group-hover:bg-rose-600"
-                  :style="{ height: `${Math.max(10, (t.pageviews / maxTrendViews()) * 100)}%` }"
-                ></div>
-                <!-- Visitors Bar -->
-                <div
-                  class="w-full max-w-[12px] bg-indigo-200 rounded-t-md transition-all duration-500 group-hover:bg-indigo-300"
-                  :style="{ height: `${Math.max(6, (t.unique_visitors / maxTrendViews()) * 100)}%` }"
-                ></div>
-              </div>
-
-              <!-- Date Label -->
-              <span class="text-[10px] font-semibold text-gray-400 truncate max-w-full">
-                {{ t.date.slice(5) }}
-              </span>
-            </div>
+        <!-- ApexCharts Area Chart -->
+        <div class="pt-2">
+          <div v-if="trend.length === 0" class="h-64 flex items-center justify-center text-xs text-gray-400 font-semibold">
+            Belum ada data kunjungan pada periode ini.
           </div>
-
-          <div class="flex items-center justify-center gap-6 pt-3 text-xs text-gray-500">
-            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-rose-500"></span> Tayangan Halaman (Views)</span>
-            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-indigo-200"></span> Pengunjung Unik</span>
+          <div v-else>
+            <apexchart
+              type="area"
+              height="300"
+              :options="trafficChartOptions"
+              :series="trafficChartSeries"
+            />
           </div>
         </div>
       </div>
 
-      <!-- Akuisisi Saluran (Channels) -->
+      <!-- Akuisisi Saluran (ApexCharts Donut Chart) -->
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
         <div class="flex items-center justify-between border-b border-gray-100 pb-3">
           <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
             <Globe class="w-4 h-4 text-rose-600" />
             Sumber Saluran Trafik
           </h2>
-          <span class="text-xs text-gray-400">Distribusi</span>
+          <span class="text-xs text-gray-400">Distribusi Rasio</span>
         </div>
 
-        <div class="space-y-3.5 pt-1">
-          <div v-for="ch in channels" :key="ch.name" class="space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-gray-700">{{ ch.name }}</span>
+        <div class="pt-1">
+          <apexchart
+            type="donut"
+            height="260"
+            :options="channelDonutOptions"
+            :series="channelDonutSeries"
+          />
+
+          <!-- Detail List -->
+          <div class="space-y-2 mt-4 pt-3 border-t border-gray-100">
+            <div v-for="ch in channels.slice(0, 4)" :key="ch.name" class="flex items-center justify-between text-xs">
+              <span class="font-bold text-gray-700 truncate max-w-[140px]">{{ ch.name }}</span>
               <span class="font-bold text-gray-900">{{ ch.count }} <span class="text-gray-400 font-normal">({{ ch.percentage }}%)</span></span>
-            </div>
-            <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-              <div
-                class="h-full bg-rose-500 rounded-full transition-all duration-700"
-                :style="{ width: `${ch.percentage}%` }"
-              ></div>
             </div>
           </div>
         </div>
       </div>
 
     </div>
+
+    <!-- Secondary Grids: Landing Pages & Tech Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Top Landing Pages -->
+      <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+            <Compass class="w-4 h-4 text-rose-600" />
+            Halaman Pendaratan Teratas (Top Landing Pages)
+          </h2>
+          <span class="text-xs text-gray-400">Total Kunjungan</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-gray-100 text-gray-400 uppercase text-[10px] font-bold">
+                <th class="pb-3">URL / Jalur Halaman</th>
+                <th class="pb-3 text-center">Tayangan</th>
+                <th class="pb-3 text-center">Sesi</th>
+                <th class="pb-3 text-right">Bounce Rate</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+              <tr v-for="lp in landingPages" :key="lp.path" class="hover:bg-gray-50/80 transition-colors">
+                <td class="py-3 font-mono font-bold text-gray-800">{{ lp.path }}</td>
+                <td class="py-3 text-center text-gray-700 font-semibold">{{ lp.views.toLocaleString('id-ID') }}</td>
+                <td class="py-3 text-center text-indigo-600 font-bold">{{ lp.sessions.toLocaleString('id-ID') }}</td>
+                <td class="py-3 text-right">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold" :class="parseInt(lp.bounce_rate) < 30 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">
+                    {{ lp.bounce_rate }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Devices & Platform Tech Breakdown -->
+      <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+            <Smartphone class="w-4 h-4 text-rose-600" />
+            Perangkat Pengguna
+          </h2>
+          <span class="text-xs text-gray-400">Hardware</span>
+        </div>
+
+        <!-- Devices List -->
+        <div class="space-y-3">
+          <div v-for="dev in devices" :key="dev.device" class="space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-gray-700">{{ dev.device }}</span>
+              <span class="font-black text-gray-900">{{ dev.percentage }}%</span>
+            </div>
+            <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                class="h-full bg-rose-500 rounded-full transition-all duration-700"
+                :style="{ width: `${dev.percentage}%` }"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- UTM Campaigns (Bila Ada) -->
+        <div class="pt-3 border-t border-gray-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+              <Share2 class="w-3.5 h-3.5 text-rose-500" />
+              Kampanye Promo (UTM)
+            </span>
+            <span class="text-[10px] text-gray-400">Tracking</span>
+          </div>
+
+          <div v-if="utmCampaigns.length === 0" class="text-center py-4 bg-gray-50 rounded-xl text-gray-400 text-xs">
+            Belum ada klik dari tautan kampanye UTM.
+          </div>
+          <div v-else class="space-y-2">
+            <div
+              v-for="camp in utmCampaigns"
+              :key="camp.campaign"
+              class="flex items-center justify-between p-2 rounded-lg bg-gray-50 text-xs"
+            >
+              <div class="truncate max-w-[150px]">
+                <p class="font-bold text-gray-800">{{ camp.campaign }}</p>
+                <p class="text-[10px] text-gray-400">{{ camp.source }}</p>
+              </div>
+              <span class="font-black text-rose-600 font-mono">{{ camp.visits }} Kunjungan</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</template>
+
 
     <!-- Perangkat, Landing Pages & UTM Section -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -352,3 +561,4 @@ const maxTrendViews = () => {
 
   </div>
 </template>
+
