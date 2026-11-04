@@ -44,6 +44,54 @@ const form = reactive<ProductInput>({
 
 const photoPreview = ref<string | null>(null);
 const showMediaPicker = ref(false);
+const mediaPickerMode = ref<'main' | 'gallery'>('main');
+
+// Multi-image, Variants, Specs & Stock
+const galleryUrls = ref<string[]>([]);
+
+interface VariantSize {
+  id: string;
+  name: string;
+  stems: string;
+  priceModifier: number;
+  diameter: string;
+}
+
+interface VariantWrapping {
+  name: string;
+  color: string;
+}
+
+const variantSizes = ref<VariantSize[]>([
+  { id: 'standard', name: 'Standard', stems: '20 Tangkai', priceModifier: 0, diameter: 'Diameter ~45cm' },
+  { id: 'grand', name: 'Grand Luxe', stems: '35 Tangkai', priceModifier: 250000, diameter: 'Diameter ~60cm' },
+  { id: 'sovereign', name: 'Sovereign', stems: '50 Tangkai', priceModifier: 550000, diameter: 'Diameter ~75cm' },
+]);
+
+const variantWrappings = ref<VariantWrapping[]>([
+  { name: 'Classic Matte Noir', color: '#171719' },
+  { name: 'Pure Pearl White', color: '#ebe7df' },
+  { name: 'Emerald Forest', color: '#1b3b2b' },
+  { name: 'Royal Champagne Gold', color: '#c5a059' },
+]);
+
+const stockCount = ref<number>(20);
+const ratingValue = ref<number>(4.9);
+const reviewCount = ref<number>(128);
+
+const compositionList = ref<{ label: string; value: string }[]>([
+  { label: 'Bunga Utama', value: 'Mawar Grade AAA' },
+  { label: 'Bunga Aksen', value: "Baby's Breath Putih Kering Premium" },
+  { label: 'Dedaunan Aromatik', value: 'Eucalyptus Cinerea & Italian Ruscus' },
+  { label: 'Nutrisi & Hidrasi', value: 'Florist Water Sponge dengan Floral Food' },
+]);
+
+const dimensionsList = ref<{ label: string; value: string }[]>([
+  { label: 'Tinggi Total', value: '± 55 cm' },
+  { label: 'Diameter Buket', value: '± 45 cm' },
+  { label: 'Material Pembungkus', value: 'Matte Korean Waterproof Paper 120gsm' },
+  { label: 'Finishing Aksen', value: 'Pita Satin Champagne Gold' },
+]);
 
 // GBP state
 const gbpEnabled = ref(false);
@@ -104,15 +152,71 @@ const formatPrice = (price: number | undefined) => {
 };
 
 // Methods
+const openMediaPicker = (mode: 'main' | 'gallery') => {
+  mediaPickerMode.value = mode;
+  showMediaPicker.value = true;
+};
+
 const handleMediaSelect = (media: any) => {
-  photoPreview.value = getMediaUrl(media.path);
-  form.photo_url = media.path;
+  if (mediaPickerMode.value === 'main') {
+    photoPreview.value = getMediaUrl(media.path);
+    form.photo_url = media.path;
+  } else {
+    if (!galleryUrls.value.includes(media.path)) {
+      galleryUrls.value.push(media.path);
+    }
+  }
   showMediaPicker.value = false;
 };
 
 const removePhoto = () => {
   form.photo_url = undefined;
   photoPreview.value = null;
+};
+
+const removeGalleryItem = (index: number) => {
+  galleryUrls.value.splice(index, 1);
+};
+
+const addVariantSize = () => {
+  variantSizes.value.push({
+    id: `size-${Date.now()}`,
+    name: 'Varian Baru',
+    stems: '10 Tangkai',
+    priceModifier: 0,
+    diameter: 'Diameter ~30cm',
+  });
+};
+
+const removeVariantSize = (index: number) => {
+  variantSizes.value.splice(index, 1);
+};
+
+const addVariantWrapping = () => {
+  variantWrappings.value.push({
+    name: 'Warna Baru',
+    color: '#d4af37',
+  });
+};
+
+const removeVariantWrapping = (index: number) => {
+  variantWrappings.value.splice(index, 1);
+};
+
+const addCompositionItem = () => {
+  compositionList.value.push({ label: '', value: '' });
+};
+
+const removeCompositionItem = (index: number) => {
+  compositionList.value.splice(index, 1);
+};
+
+const addDimensionItem = () => {
+  dimensionsList.value.push({ label: '', value: '' });
+};
+
+const removeDimensionItem = (index: number) => {
+  dimensionsList.value.splice(index, 1);
 };
 
 const addRecipeItem = () => {
@@ -143,7 +247,21 @@ const handleSubmit = async () => {
 
   submitting.value = true;
   try {
-    const payload: any = { ...form };
+    const payload: any = {
+      ...form,
+      gallery_urls: galleryUrls.value,
+      variants: {
+        sizes: variantSizes.value,
+        wrappings: variantWrappings.value,
+      },
+      specifications: {
+        composition: compositionList.value.filter(c => c.label.trim() && c.value.trim()),
+        dimensions: dimensionsList.value.filter(d => d.label.trim() && d.value.trim()),
+      },
+      stock: Number(stockCount.value) || 0,
+      rating: Number(ratingValue.value) || 4.9,
+      review_count: Number(reviewCount.value) || 0,
+    };
     if (gbpEnabled.value && gbpLocation.value) {
       payload.gbp_post = true;
       payload.gbp_location = gbpLocation.value;
@@ -179,6 +297,30 @@ onMounted(async () => {
       photoPreview.value = product.photo_url || null;
       gbpEnabled.value = product.gbp_posted || false;
       gbpLocation.value = product.gbp_location || '';
+
+      // Populate customizations
+      if (product.gallery_urls && Array.isArray(product.gallery_urls)) {
+        galleryUrls.value = [...product.gallery_urls];
+      }
+      if (product.variants) {
+        const v = typeof product.variants === 'string' ? JSON.parse(product.variants) : product.variants;
+        if (Array.isArray(v?.sizes) && v.sizes.length > 0) variantSizes.value = v.sizes;
+        if (Array.isArray(v?.wrappings) && v.wrappings.length > 0) variantWrappings.value = v.wrappings;
+      }
+      if (product.specifications) {
+        const s = typeof product.specifications === 'string' ? JSON.parse(product.specifications) : product.specifications;
+        if (Array.isArray(s?.composition) && s.composition.length > 0) compositionList.value = s.composition;
+        if (Array.isArray(s?.dimensions) && s.dimensions.length > 0) dimensionsList.value = s.dimensions;
+      }
+      if (product.stock !== undefined && product.stock !== null) {
+        stockCount.value = Number(product.stock);
+      }
+      if (product.rating !== undefined && product.rating !== null) {
+        ratingValue.value = Number(product.rating);
+      }
+      if (product.review_count !== undefined && product.review_count !== null) {
+        reviewCount.value = Number(product.review_count);
+      }
     }
   }
 
@@ -294,8 +436,8 @@ onMounted(async () => {
               <p v-if="errors.categoryId" class="mt-1 text-sm text-red-600">{{ errors.categoryId }}</p>
             </div>
 
-            <!-- Status & Type -->
-            <div class="grid grid-cols-2 gap-4">
+            <!-- Status, Type & Stock -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1.5">Status</label>
                 <select
@@ -315,6 +457,16 @@ onMounted(async () => {
                   <option value="ready">Ready Stock</option>
                   <option value="preorder">Pre-order</option>
                 </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1.5">Stok Inventaris</label>
+                <input
+                  v-model.number="stockCount"
+                  type="number"
+                  min="0"
+                  class="w-full px-4 py-2.5 text-sm border border-gray-200 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  placeholder="Jumlah stok produk"
+                />
               </div>
             </div>
 
@@ -347,9 +499,9 @@ onMounted(async () => {
               />
             </div>
 
-            <!-- Photo -->
+            <!-- Main Photo -->
             <div>
-              <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">Foto Produk</label>
+              <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">Foto Utama Produk</label>
               <div class="flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
                 <div
                   :class="[
@@ -365,13 +517,13 @@ onMounted(async () => {
                 <div class="flex-1 w-full sm:w-auto">
                   <button
                     type="button"
-                    @click="showMediaPicker = true"
+                    @click="openMediaPicker('main')"
                     class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition-colors"
                   >
                     <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    Pilih dari Library
+                    Pilih Foto Utama
                   </button>
                   <button
                     v-if="photoPreview"
@@ -380,8 +532,52 @@ onMounted(async () => {
                   >
                     Hapus
                   </button>
-                  <p class="text-[11px] sm:text-xs text-gray-500 mt-1.5 sm:mt-2">Pilih foto dari Media Library</p>
+                  <p class="text-[11px] sm:text-xs text-gray-500 mt-1.5 sm:mt-2">Foto cover utama yang tampil di katalog.</p>
                 </div>
+              </div>
+            </div>
+
+            <!-- Multi Image (Gallery) -->
+            <div class="pt-4 border-t border-gray-100">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <label class="block text-xs sm:text-sm font-medium text-gray-700">Galeri Foto Tambahan (Multi-Image)</label>
+                  <p class="text-[11px] sm:text-xs text-gray-500">Tampilkan berbagai sudut buket di galeri thumbnail storefront.</p>
+                </div>
+                <button
+                  type="button"
+                  @click="openMediaPicker('gallery')"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah Foto
+                </button>
+              </div>
+
+              <!-- Gallery Grid -->
+              <div v-if="galleryUrls.length > 0" class="grid grid-cols-3 sm:grid-cols-6 gap-3 mt-3">
+                <div
+                  v-for="(img, idx) in galleryUrls"
+                  :key="idx"
+                  class="relative aspect-square rounded-xl border border-gray-200 overflow-hidden group bg-gray-50"
+                >
+                  <img :src="getMediaUrl(img)" class="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    @click="removeGalleryItem(idx)"
+                    class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center opacity-90 hover:opacity-100 transition-opacity shadow-sm"
+                    title="Hapus foto"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div v-else class="text-xs text-gray-400 italic py-2">
+                Belum ada foto galeri tambahan. Klik "+ Tambah Foto" untuk menambahkan.
               </div>
             </div>
           </div>
@@ -416,6 +612,253 @@ onMounted(async () => {
               />
               <span class="text-sm font-medium text-gray-700">{{ channel.name }}</span>
             </label>
+          </div>
+        </div>
+
+        <!-- Product Variants (Sizes & Wrappings) -->
+        <div class="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6 space-y-6">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-gray-900 mb-1">Varian Produk (Ukuran & Kertas Wrapping)</h2>
+            <p class="text-xs text-gray-500">Konfigurasikan pilihan tangkai/ukuran dan varian warna wrapping yang dapat dipilih pelanggan di detail produk.</p>
+          </div>
+
+          <!-- 1. Varian Ukuran / Tangkai -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span> Pilihan Ukuran / Jumlah Tangkai
+              </h3>
+              <button
+                type="button"
+                @click="addVariantSize"
+                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Tambah Ukuran
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div
+                v-for="(s, sIdx) in variantSizes"
+                :key="s.id || sIdx"
+                class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-gray-50 rounded-xl items-center border border-gray-100"
+              >
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] text-gray-500 font-medium mb-0.5">Nama Varian</label>
+                  <input
+                    v-model="s.name"
+                    type="text"
+                    placeholder="Contoh: Grand Luxe"
+                    class="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:ring-1 focus:ring-rose-500"
+                  />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] text-gray-500 font-medium mb-0.5">Jumlah Tangkai</label>
+                  <input
+                    v-model="s.stems"
+                    type="text"
+                    placeholder="Contoh: 35 Tangkai"
+                    class="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:ring-1 focus:ring-rose-500"
+                  />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-[10px] text-gray-500 font-medium mb-0.5">Modifier Harga (+Rp)</label>
+                  <input
+                    v-model.number="s.priceModifier"
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    class="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:ring-1 focus:ring-rose-500"
+                  />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[10px] text-gray-500 font-medium mb-0.5">Diameter</label>
+                  <input
+                    v-model="s.diameter"
+                    type="text"
+                    placeholder="~60cm"
+                    class="w-full px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:ring-1 focus:ring-rose-500"
+                  />
+                </div>
+                <div class="sm:col-span-1 flex justify-end">
+                  <button
+                    type="button"
+                    @click="removeVariantSize(sIdx)"
+                    class="p-1.5 text-gray-400 hover:text-red-600 rounded-lg transition-colors"
+                    title="Hapus ukuran"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Varian Warna Wrapping -->
+          <div class="pt-4 border-t border-gray-100">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span> Pilihan Warna Kertas Wrapping
+              </h3>
+              <button
+                type="button"
+                @click="addVariantWrapping"
+                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Tambah Warna
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div
+                v-for="(w, wIdx) in variantWrappings"
+                :key="wIdx"
+                class="flex items-center gap-2 p-2 bg-gray-50 rounded-xl border border-gray-100"
+              >
+                <input
+                  v-model="w.color"
+                  type="color"
+                  class="w-8 h-8 rounded-lg border border-gray-200 cursor-pointer p-0.5 bg-white shrink-0"
+                />
+                <input
+                  v-model="w.name"
+                  type="text"
+                  placeholder="Nama Warna (Contoh: Pure Pearl White)"
+                  class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:ring-1 focus:ring-rose-500"
+                />
+                <button
+                  type="button"
+                  @click="removeVariantWrapping(wIdx)"
+                  class="p-1.5 text-gray-400 hover:text-red-600 rounded-lg transition-colors shrink-0"
+                  title="Hapus warna"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rating, Ulasan & Spesifikasi Flora -->
+        <div class="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6 space-y-6">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-gray-900 mb-1">Rating & Spesifikasi Detail</h2>
+            <p class="text-xs text-gray-500">Sesuaikan rating toko serta tab komposisi flora dan dimensi packaging buket.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Rating Toko (1.0 - 5.0)</label>
+              <input
+                v-model.number="ratingValue"
+                type="number"
+                step="0.1"
+                min="1"
+                max="5"
+                class="w-full px-3 py-2 text-xs sm:text-sm border border-gray-200 bg-gray-50 rounded-xl focus:ring-2 focus:ring-rose-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Jumlah Ulasan Terverifikasi</label>
+              <input
+                v-model.number="reviewCount"
+                type="number"
+                min="0"
+                class="w-full px-3 py-2 text-xs sm:text-sm border border-gray-200 bg-gray-50 rounded-xl focus:ring-2 focus:ring-rose-500"
+              />
+            </div>
+          </div>
+
+          <!-- Komposisi Flora -->
+          <div class="pt-4 border-t border-gray-100">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs sm:text-sm font-semibold text-gray-800">Komposisi Flora & Dedaunan</h3>
+              <button
+                type="button"
+                @click="addCompositionItem"
+                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+              >
+                + Tambah Item
+              </button>
+            </div>
+            <div class="space-y-2">
+              <div
+                v-for="(comp, cIdx) in compositionList"
+                :key="cIdx"
+                class="flex items-center gap-2"
+              >
+                <input
+                  v-model="comp.label"
+                  placeholder="Label (Contoh: Bunga Utama)"
+                  class="w-1/3 px-2.5 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg"
+                />
+                <input
+                  v-model="comp.value"
+                  placeholder="Keterangan (Contoh: Mawar Merah Grade AAA)"
+                  class="flex-1 px-2.5 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg"
+                />
+                <button
+                  type="button"
+                  @click="removeCompositionItem(cIdx)"
+                  class="p-1.5 text-gray-400 hover:text-red-600"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dimensi & Packaging -->
+          <div class="pt-4 border-t border-gray-100">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs sm:text-sm font-semibold text-gray-800">Dimensi & Material Packaging</h3>
+              <button
+                type="button"
+                @click="addDimensionItem"
+                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+              >
+                + Tambah Dimensi
+              </button>
+            </div>
+            <div class="space-y-2">
+              <div
+                v-for="(dim, dIdx) in dimensionsList"
+                :key="dIdx"
+                class="flex items-center gap-2"
+              >
+                <input
+                  v-model="dim.label"
+                  placeholder="Label (Contoh: Tinggi Total)"
+                  class="w-1/3 px-2.5 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg"
+                />
+                <input
+                  v-model="dim.value"
+                  placeholder="Keterangan (Contoh: ± 55 cm)"
+                  class="flex-1 px-2.5 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg"
+                />
+                <button
+                  type="button"
+                  @click="removeDimensionItem(dIdx)"
+                  class="p-1.5 text-gray-400 hover:text-red-600"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 

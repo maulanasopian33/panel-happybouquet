@@ -16,6 +16,12 @@ export interface Product {
     description: string;
     images?: string[];
     photo_url?: string;
+    gallery_urls?: string[];
+    variants?: any;
+    specifications?: any;
+    stock: number;
+    rating?: number;
+    review_count?: number;
     category?: ProductCategory | { id: number; name: string; slug?: string } | any;
     category_id?: number; // Backend snake_case field
     categoryId?: number;
@@ -27,7 +33,6 @@ export interface Product {
     laborCost?: number;
     sellingPrice?: number;
     price?: number;
-    stock: number;
     recipe?: RecipeItem[];
     status?: ProductStatus;
     is_active?: boolean;
@@ -52,4 +57,10 @@ export type ProductInput = {
     recipe?: RecipeItem[];
     channelEntries?: ProductChannelEntry[];
     photo_url?: string | null;
+    gallery_urls?: string[];
+    variants?: any;
+    specifications?: any;
+    stock?: number;
+    rating?: number;
+    review_count?: number;
 };

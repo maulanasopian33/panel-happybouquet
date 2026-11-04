@@ -61,6 +61,12 @@ export function useProduct() {
           type: input.type || 'ready',
           preorder_duration: input.type === 'preorder' ? input.preorder_duration : undefined,
           photo_url: input.photo_url || undefined,
+          gallery_urls: input.gallery_urls || [],
+          variants: input.variants || null,
+          specifications: input.specifications || null,
+          stock: input.stock !== undefined ? input.stock : 20,
+          rating: input.rating !== undefined ? input.rating : 4.9,
+          review_count: input.review_count !== undefined ? input.review_count : 0,
         })
       });
       const prodData = await productRes.json();
@@ -135,6 +141,12 @@ export function useProduct() {
           type: updates.type || 'ready',
           preorder_duration: updates.type === 'preorder' ? updates.preorder_duration : undefined,
           photo_url: updates.photo_url || undefined,
+          gallery_urls: updates.gallery_urls,
+          variants: updates.variants,
+          specifications: updates.specifications,
+          stock: updates.stock,
+          rating: updates.rating,
+          review_count: updates.review_count,
         })
       });
 

@@ -58,6 +58,30 @@ const profitMargin = computed(() => {
 });
 const netProfit = computed(() => form.sellingPrice - totalHPP.value);
 
+const parsedVariants = computed(() => {
+  if (!product.value?.variants) return null;
+  if (typeof product.value.variants === 'string') {
+    try {
+      return JSON.parse(product.value.variants);
+    } catch {
+      return null;
+    }
+  }
+  return product.value.variants;
+});
+
+const parsedGallery = computed(() => {
+  if (!product.value?.gallery_urls) return [];
+  if (typeof product.value.gallery_urls === 'string') {
+    try {
+      return JSON.parse(product.value.gallery_urls);
+    } catch {
+      return [];
+    }
+  }
+  return Array.isArray(product.value.gallery_urls) ? product.value.gallery_urls : [];
+});
+
 const formatPrice = (price: number | undefined) => {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -309,6 +333,23 @@ onMounted(async () => {
                   <span v-if="product.category" class="px-2 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-sm font-medium rounded-full bg-gray-100 text-gray-700">
                     {{ product.category.name }}
                   </span>
+                  <span class="px-2 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-sm font-medium rounded-full bg-emerald-100 text-emerald-800">
+                    Stok: {{ product.stock ?? 20 }} unit
+                  </span>
+                </div>
+
+                <!-- Multi-image Gallery Preview -->
+                <div v-if="parsedGallery.length > 0" class="mt-4 pt-4 border-t border-gray-100">
+                  <p class="text-xs font-semibold text-gray-700 mb-2">Galeri Foto Tambahan ({{ parsedGallery.length }} Foto)</p>
+                  <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                    <div
+                      v-for="(gImg, gIdx) in parsedGallery"
+                      :key="gIdx"
+                      class="aspect-square rounded-lg border border-gray-200 overflow-hidden bg-gray-50"
+                    >
+                      <img :src="getMediaUrl(gImg)" class="w-full h-full object-cover" />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -344,6 +385,36 @@ onMounted(async () => {
                 >
                   {{ profitMargin.toFixed(1) }}%
                 </p>
+              </div>
+            </div>
+
+            <!-- Variants Preview Card -->
+            <div v-if="parsedVariants" class="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6 space-y-4">
+              <h3 class="text-sm sm:text-base font-semibold text-gray-900">Varian Tersedia</h3>
+              <div v-if="parsedVariants.sizes && parsedVariants.sizes.length > 0">
+                <p class="text-xs text-gray-500 mb-1.5 font-medium">Ukuran & Tangkai:</p>
+                <div class="flex flex-wrap gap-2">
+                  <span
+                    v-for="(s, idx) in parsedVariants.sizes"
+                    :key="idx"
+                    class="px-2.5 py-1 text-xs bg-gray-50 border border-gray-200 rounded-lg text-gray-700"
+                  >
+                    {{ s.name }} ({{ s.stems }}) - <strong class="text-rose-600">+{{ formatPrice(s.priceModifier) }}</strong>
+                  </span>
+                </div>
+              </div>
+              <div v-if="parsedVariants.wrappings && parsedVariants.wrappings.length > 0" class="pt-2 border-t border-gray-100">
+                <p class="text-xs text-gray-500 mb-1.5 font-medium">Kertas Wrapping:</p>
+                <div class="flex flex-wrap gap-2">
+                  <span
+                    v-for="(w, idx) in parsedVariants.wrappings"
+                    :key="idx"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs bg-gray-50 border border-gray-200 rounded-lg text-gray-700"
+                  >
+                    <span class="w-3 h-3 rounded-full border border-gray-300" :style="{ backgroundColor: w.color }"></span>
+                    {{ w.name }}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
