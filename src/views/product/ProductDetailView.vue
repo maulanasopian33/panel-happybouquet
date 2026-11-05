@@ -7,12 +7,27 @@ import { useInventory } from '@/composables/useInventory';
 import { useOrderChannel } from '@/composables/useOrderChannel';
 import { useToast } from '@/composables/useToast';
 import { getMediaUrl } from '@/lib/mediaUrl';
-import type { Product, ProductInput, RecipeItem } from '@/types/product';
-import type { Material } from '@/types/inventory';
-import type { Category } from '@/types/category';
-import type { OrderChannel } from '@/types/orderChannel';
+import type { Product, ProductInput } from '@/types/product';
 import ConfirmModal from '@/components/common/ConfirmModal.vue';
 import MediaPicker from '@/components/media/MediaPicker.vue';
+
+interface VariantSize {
+  id: string;
+  name: string;
+  stems: string;
+  priceModifier: number;
+  diameter: string;
+}
+
+interface VariantWrapping {
+  name: string;
+  color: string;
+}
+
+interface KeyValueItem {
+  label: string;
+  value: string;
+}
 
 const router = useRouter();
 const route = useRoute();
@@ -48,6 +63,17 @@ const form = reactive<ProductInput>({
 
 const photoPreview = ref<string | null>(null);
 const showMediaPicker = ref(false);
+const mediaPickerMode = ref<'main' | 'gallery'>('main');
+
+// Customization state
+const galleryUrls = ref<string[]>([]);
+const variantSizes = ref<VariantSize[]>([]);
+const variantWrappings = ref<VariantWrapping[]>([]);
+const stockCount = ref<number>(20);
+const ratingValue = ref<number>(4.9);
+const reviewCount = ref<number>(128);
+const compositionList = ref<KeyValueItem[]>([]);
+const dimensionsList = ref<KeyValueItem[]>([]);
 
 // Computed
 const baseCost = computed(() => calculateBaseCost(form.recipe || [], materials.value));
@@ -80,6 +106,18 @@ const parsedGallery = computed(() => {
     }
   }
   return Array.isArray(product.value.gallery_urls) ? product.value.gallery_urls : [];
+});
+
+const parsedSpecs = computed(() => {
+  if (!product.value?.specifications) return null;
+  if (typeof product.value.specifications === 'string') {
+    try {
+      return JSON.parse(product.value.specifications);
+    } catch {
+      return null;
+    }
+  }
+  return product.value.specifications;
 });
 
 const formatPrice = (price: number | undefined) => {
@@ -117,14 +155,46 @@ const loadProduct = async () => {
       form.preorder_duration = data.preorder_duration;
       photoPreview.value = data.photo_url || null;
 
+      // Populate customizations
+      if (data.gallery_urls && Array.isArray(data.gallery_urls)) {
+        galleryUrls.value = [...data.gallery_urls];
+      } else if (typeof data.gallery_urls === 'string') {
+        try {
+          galleryUrls.value = JSON.parse(data.gallery_urls);
+        } catch {
+          galleryUrls.value = [];
+        }
+      } else {
+        galleryUrls.value = [];
+      }
+
+      if (data.variants) {
+        const v = typeof data.variants === 'string' ? JSON.parse(data.variants) : data.variants;
+        if (Array.isArray(v?.sizes)) variantSizes.value = v.sizes;
+        if (Array.isArray(v?.wrappings)) variantWrappings.value = v.wrappings;
+      }
+
+      if (data.specifications) {
+        const s = typeof data.specifications === 'string' ? JSON.parse(data.specifications) : data.specifications;
+        if (Array.isArray(s?.composition)) compositionList.value = s.composition;
+        if (Array.isArray(s?.dimensions)) dimensionsList.value = s.dimensions;
+      }
+
+      if (data.stock !== undefined && data.stock !== null) {
+        stockCount.value = Number(data.stock);
+      }
+      if (data.rating !== undefined && data.rating !== null) {
+        ratingValue.value = Number(data.rating);
+      }
+      if (data.review_count !== undefined && data.review_count !== null) {
+        reviewCount.value = Number(data.review_count);
+      }
+
       // Load cost templates
       try {
         const templates = await getCostTemplates(Number(data.id));
         if (templates && templates.length > 0) {
-          // Reconstruct recipe and labor cost from templates
-          const materialTemplates = templates.filter((t: any) => t.cost_type === 'material');
           const laborTemplate = templates.find((t: any) => t.cost_type === 'labor');
-
           if (laborTemplate) {
             form.laborCost = laborTemplate.amount;
           }
@@ -140,15 +210,71 @@ const loadProduct = async () => {
   }
 };
 
+const openMediaPicker = (mode: 'main' | 'gallery') => {
+  mediaPickerMode.value = mode;
+  showMediaPicker.value = true;
+};
+
 const handleMediaSelect = (media: any) => {
-  photoPreview.value = getMediaUrl(media.path);
-  form.photo_url = media.path;
+  if (mediaPickerMode.value === 'main') {
+    photoPreview.value = getMediaUrl(media.path);
+    form.photo_url = media.path;
+  } else {
+    if (!galleryUrls.value.includes(media.path)) {
+      galleryUrls.value.push(media.path);
+    }
+  }
   showMediaPicker.value = false;
 };
 
 const removePhoto = () => {
   form.photo_url = undefined;
   photoPreview.value = null;
+};
+
+const removeGalleryItem = (index: number) => {
+  galleryUrls.value.splice(index, 1);
+};
+
+const addVariantSize = () => {
+  variantSizes.value.push({
+    id: `size-${Date.now()}`,
+    name: 'Varian Baru',
+    stems: '10 Tangkai',
+    priceModifier: 0,
+    diameter: 'Diameter ~30cm',
+  });
+};
+
+const removeVariantSize = (index: number) => {
+  variantSizes.value.splice(index, 1);
+};
+
+const addVariantWrapping = () => {
+  variantWrappings.value.push({
+    name: 'Warna Baru',
+    color: '#d4af37',
+  });
+};
+
+const removeVariantWrapping = (index: number) => {
+  variantWrappings.value.splice(index, 1);
+};
+
+const addCompositionItem = () => {
+  compositionList.value.push({ label: '', value: '' });
+};
+
+const removeCompositionItem = (index: number) => {
+  compositionList.value.splice(index, 1);
+};
+
+const addDimensionItem = () => {
+  dimensionsList.value.push({ label: '', value: '' });
+};
+
+const removeDimensionItem = (index: number) => {
+  dimensionsList.value.splice(index, 1);
 };
 
 const addRecipeItem = () => {
@@ -172,7 +298,23 @@ const handleSave = async () => {
 
   saving.value = true;
   try {
-    await updateProduct(route.params.id as string, form);
+    const payload: any = {
+      ...form,
+      gallery_urls: galleryUrls.value,
+      variants: {
+        sizes: variantSizes.value,
+        wrappings: variantWrappings.value,
+      },
+      specifications: {
+        composition: compositionList.value.filter(c => c.label.trim() && c.value.trim()),
+        dimensions: dimensionsList.value.filter(d => d.label.trim() && d.value.trim()),
+      },
+      stock: Number(stockCount.value) || 0,
+      rating: Number(ratingValue.value) || 4.9,
+      review_count: Number(reviewCount.value) || 0,
+    };
+
+    await updateProduct(route.params.id as string, payload);
     toast.success('Perubahan berhasil disimpan');
     await loadProduct();
   } catch (e: any) {
@@ -215,6 +357,7 @@ onMounted(async () => {
             <button
               @click="router.push('/products')"
               class="p-1.5 sm:p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors shrink-0"
+              title="Kembali ke Daftar Produk"
             >
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -222,11 +365,22 @@ onMounted(async () => {
             </button>
             <div v-if="!loading && product" class="min-w-0">
               <h1 class="text-base sm:text-2xl font-bold text-gray-900 truncate">{{ product.name }}</h1>
-              <p class="text-xs sm:text-sm text-gray-500 hidden sm:block">Detail produk</p>
+              <p class="text-xs sm:text-sm text-gray-500 hidden sm:block">Detail produk &amp; kustomisasi</p>
             </div>
             <div v-else class="h-6 sm:h-8 w-32 sm:w-48 bg-gray-200 rounded animate-pulse" />
           </div>
           <div v-if="!loading && product" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <!-- Edit Lengkap Button -->
+            <button
+              @click="router.push(`/products/new?edit=${product.id}`)"
+              class="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl hover:bg-rose-100 transition-colors shadow-sm"
+              title="Buka form wizard lengkap untuk produk ini"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              <span class="hidden sm:inline">Edit Lengkap</span>
+            </button>
             <button
               @click="confirmDelete"
               class="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-red-600 bg-red-50 rounded-xl hover:bg-red-100 transition-colors"
@@ -311,8 +465,24 @@ onMounted(async () => {
                 </div>
               </div>
               <div class="p-4 sm:p-6">
-                <h2 class="text-base sm:text-xl font-semibold text-gray-900 mb-1.5 sm:mb-2">{{ product.name }}</h2>
+                <div class="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 class="text-base sm:text-xl font-semibold text-gray-900 mb-1 sm:mb-1.5">{{ product.name }}</h2>
+                    <!-- Rating & Reviews in header -->
+                    <div class="flex items-center gap-2 mb-3">
+                      <div class="flex items-center text-amber-500">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20">
+                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                        </svg>
+                        <span class="text-xs font-bold text-gray-900 ml-1">{{ Number(product.rating || 4.9).toFixed(1) }}</span>
+                      </div>
+                      <span class="text-xs text-gray-400">({{ product.review_count ?? 128 }} ulasan terverifikasi)</span>
+                    </div>
+                  </div>
+                </div>
+
                 <p v-if="product.description" class="text-xs sm:text-base text-gray-600 mb-3 sm:mb-4">{{ product.description }}</p>
+                
                 <div class="flex flex-wrap gap-1.5 sm:gap-2">
                   <span
                     :class="[
@@ -392,7 +562,7 @@ onMounted(async () => {
             <div v-if="parsedVariants" class="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6 space-y-4">
               <h3 class="text-sm sm:text-base font-semibold text-gray-900">Varian Tersedia</h3>
               <div v-if="parsedVariants.sizes && parsedVariants.sizes.length > 0">
-                <p class="text-xs text-gray-500 mb-1.5 font-medium">Ukuran & Tangkai:</p>
+                <p class="text-xs text-gray-500 mb-1.5 font-medium">Ukuran &amp; Tangkai:</p>
                 <div class="flex flex-wrap gap-2">
                   <span
                     v-for="(s, idx) in parsedVariants.sizes"
@@ -417,6 +587,39 @@ onMounted(async () => {
                 </div>
               </div>
             </div>
+
+            <!-- Specifications Preview Card -->
+            <div v-if="parsedSpecs" class="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6 space-y-4">
+              <h3 class="text-sm sm:text-base font-semibold text-gray-900">Spesifikasi Flora &amp; Packaging</h3>
+              
+              <div v-if="parsedSpecs.composition && parsedSpecs.composition.length > 0">
+                <p class="text-xs text-gray-500 mb-2 font-medium">Komposisi Flora:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div
+                    v-for="(comp, cIdx) in parsedSpecs.composition"
+                    :key="cIdx"
+                    class="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg text-xs"
+                  >
+                    <span class="text-gray-500">{{ comp.label }}</span>
+                    <span class="font-medium text-gray-900">{{ comp.value }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="parsedSpecs.dimensions && parsedSpecs.dimensions.length > 0" class="pt-3 border-t border-gray-100">
+                <p class="text-xs text-gray-500 mb-2 font-medium">Dimensi &amp; Packaging:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div
+                    v-for="(dim, dIdx) in parsedSpecs.dimensions"
+                    :key="dIdx"
+                    class="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg text-xs"
+                  >
+                    <span class="text-gray-500">{{ dim.label }}</span>
+                    <span class="font-medium text-gray-900">{{ dim.value }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Sidebar -->
@@ -436,6 +639,14 @@ onMounted(async () => {
                 <div class="flex justify-between">
                   <span class="text-xs sm:text-sm text-gray-600">Tipe</span>
                   <span class="text-xs sm:text-sm text-gray-900">{{ product.type === 'preorder' ? 'Pre-order' : 'Ready Stock' }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-xs sm:text-sm text-gray-600">Stok Tersedia</span>
+                  <span class="text-xs sm:text-sm font-semibold text-emerald-600">{{ product.stock ?? 20 }} unit</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-xs sm:text-sm text-gray-600">Rating Toko</span>
+                  <span class="text-xs sm:text-sm font-semibold text-amber-600">★ {{ Number(product.rating || 4.9).toFixed(1) }}</span>
                 </div>
                 <div v-if="product.preorder_duration" class="flex justify-between">
                   <span class="text-xs sm:text-sm text-gray-600">Durasi PO</span>
@@ -558,7 +769,7 @@ onMounted(async () => {
         <!-- Tab: Settings -->
         <div v-show="activeTab === 'settings'" class="space-y-4 sm:space-y-6">
           <div class="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6">
-            <h2 class="text-base sm:text-lg font-semibold text-gray-900 mb-4 sm:mb-6">Pengaturan Produk</h2>
+            <h2 class="text-base sm:text-lg font-semibold text-gray-900 mb-4 sm:mb-6">Pengaturan Dasar Produk</h2>
 
             <div class="space-y-4 sm:space-y-5">
               <!-- Name -->
@@ -585,8 +796,8 @@ onMounted(async () => {
                 </select>
               </div>
 
-              <!-- Status & Type -->
-              <div class="grid grid-cols-2 gap-4">
+              <!-- Status, Type & Stock -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-1.5">Status</label>
                   <select
@@ -606,6 +817,15 @@ onMounted(async () => {
                     <option value="ready">Ready Stock</option>
                     <option value="preorder">Pre-order</option>
                   </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1.5">Stok Inventaris (Unit)</label>
+                  <input
+                    v-model.number="stockCount"
+                    type="number"
+                    min="0"
+                    class="w-full px-4 py-2.5 text-sm border border-gray-200 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
                 </div>
               </div>
 
@@ -630,9 +850,9 @@ onMounted(async () => {
                 />
               </div>
 
-              <!-- Photo -->
+              <!-- Main Photo -->
               <div>
-                <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">Foto Produk</label>
+                <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">Foto Utama Produk</label>
                 <div class="flex flex-col sm:flex-row items-start gap-3 sm:gap-4">
                   <div
                     :class="[
@@ -648,13 +868,13 @@ onMounted(async () => {
                   <div class="flex-1 w-full sm:w-auto">
                     <button
                       type="button"
-                      @click="showMediaPicker = true"
+                      @click="openMediaPicker('main')"
                       class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition-colors"
                     >
                       <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
-                      Pilih dari Library
+                      Pilih Foto Utama
                     </button>
                     <button
                       v-if="photoPreview"
@@ -667,8 +887,48 @@ onMounted(async () => {
                 </div>
               </div>
 
-              <!-- Pricing -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <!-- Gallery Photos (Multi-Image) -->
+              <div class="pt-4 border-t border-gray-100">
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-xs sm:text-sm font-medium text-gray-700">Galeri Foto Tambahan (Multi-Image)</label>
+                  <button
+                    type="button"
+                    @click="openMediaPicker('gallery')"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Tambah Foto Galeri
+                  </button>
+                </div>
+                
+                <div v-if="galleryUrls.length === 0" class="p-4 bg-gray-50 border border-dashed border-gray-200 rounded-xl text-center">
+                  <p class="text-xs text-gray-400">Belum ada foto galeri tambahan. Klik tombol di atas untuk menambah.</p>
+                </div>
+                <div v-else class="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                  <div
+                    v-for="(img, idx) in galleryUrls"
+                    :key="idx"
+                    class="relative aspect-square rounded-xl border border-gray-200 overflow-hidden group bg-gray-100"
+                  >
+                    <img :src="getMediaUrl(img)" class="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      @click="removeGalleryItem(idx)"
+                      class="absolute top-1 right-1 p-1 bg-red-600 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Hapus gambar"
+                    >
+                      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pricing & Labor -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-4 border-t border-gray-100">
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-1.5">Biaya Jasa</label>
                   <input
@@ -679,13 +939,243 @@ onMounted(async () => {
                   />
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1.5">Harga Jual</label>
+                  <label class="block text-sm font-medium text-gray-700 mb-1.5">Harga Jual Pokok</label>
                   <input
                     v-model.number="form.sellingPrice"
                     type="number"
                     min="0"
                     class="w-full px-4 py-2.5 text-sm border border-gray-200 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
+                </div>
+              </div>
+
+              <!-- Rating & Review Count -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1.5">Rating Produk (1.0 - 5.0)</label>
+                  <input
+                    v-model.number="ratingValue"
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    max="5"
+                    class="w-full px-4 py-2.5 text-sm border border-gray-200 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1.5">Jumlah Ulasan Terverifikasi</label>
+                  <input
+                    v-model.number="reviewCount"
+                    type="number"
+                    min="0"
+                    class="w-full px-4 py-2.5 text-sm border border-gray-200 bg-gray-50 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Customization Variants -->
+          <div class="bg-white rounded-xl sm:rounded-2xl border border-gray-200 p-4 sm:p-6 space-y-6">
+            <h2 class="text-base sm:text-lg font-semibold text-gray-900">Kustomisasi Varian Produk</h2>
+
+            <!-- Sizes & Stems -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <label class="block text-xs sm:text-sm font-medium text-gray-700">Varian Ukuran / Jumlah Tangkai</label>
+                <button
+                  type="button"
+                  @click="addVariantSize"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah Ukuran
+                </button>
+              </div>
+
+              <div class="space-y-2">
+                <div
+                  v-for="(vSize, idx) in variantSizes"
+                  :key="vSize.id || idx"
+                  class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-gray-50 rounded-xl items-center"
+                >
+                  <div class="sm:col-span-3">
+                    <input
+                      v-model="vSize.name"
+                      placeholder="Nama (misal: Deluxe)"
+                      class="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <input
+                      v-model="vSize.stems"
+                      placeholder="Jml Tangkai (20 Tangkai)"
+                      class="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <input
+                      v-model.number="vSize.priceModifier"
+                      type="number"
+                      placeholder="Tambahan Harga (+IDR)"
+                      class="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <input
+                      v-model="vSize.diameter"
+                      placeholder="Diameter (~45cm)"
+                      class="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div class="sm:col-span-1 text-right">
+                    <button
+                      type="button"
+                      @click="removeVariantSize(idx)"
+                      class="p-1.5 text-gray-400 hover:text-red-600 rounded-lg"
+                    >
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Wrappings -->
+            <div class="pt-4 border-t border-gray-100">
+              <div class="flex items-center justify-between mb-3">
+                <label class="block text-xs sm:text-sm font-medium text-gray-700">Pilihan Warna Kertas Wrapping</label>
+                <button
+                  type="button"
+                  @click="addVariantWrapping"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah Wrapping
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div
+                  v-for="(vWrap, idx) in variantWrappings"
+                  :key="idx"
+                  class="flex items-center gap-2 p-2 bg-gray-50 rounded-xl"
+                >
+                  <input
+                    v-model="vWrap.color"
+                    type="color"
+                    class="w-8 h-8 rounded border border-gray-200 cursor-pointer p-0 shrink-0"
+                  />
+                  <input
+                    v-model="vWrap.name"
+                    placeholder="Nama Warna (misal: Noir Classic)"
+                    class="flex-1 px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                  />
+                  <button
+                    type="button"
+                    @click="removeVariantWrapping(idx)"
+                    class="p-1 text-gray-400 hover:text-red-600 rounded-lg"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Specifications: Composition -->
+            <div class="pt-4 border-t border-gray-100">
+              <div class="flex items-center justify-between mb-3">
+                <label class="block text-xs sm:text-sm font-medium text-gray-700">Spesifikasi Komposisi Flora</label>
+                <button
+                  type="button"
+                  @click="addCompositionItem"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah Komposisi
+                </button>
+              </div>
+
+              <div class="space-y-2">
+                <div
+                  v-for="(cItem, idx) in compositionList"
+                  :key="idx"
+                  class="flex items-center gap-2 p-2 bg-gray-50 rounded-xl"
+                >
+                  <input
+                    v-model="cItem.label"
+                    placeholder="Label (Bunga Utama)"
+                    class="w-1/3 px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                  />
+                  <input
+                    v-model="cItem.value"
+                    placeholder="Keterangan (Mawar Grade AAA)"
+                    class="flex-1 px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                  />
+                  <button
+                    type="button"
+                    @click="removeCompositionItem(idx)"
+                    class="p-1 text-gray-400 hover:text-red-600 rounded-lg"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Specifications: Dimensions -->
+            <div class="pt-4 border-t border-gray-100">
+              <div class="flex items-center justify-between mb-3">
+                <label class="block text-xs sm:text-sm font-medium text-gray-700">Spesifikasi Dimensi &amp; Packaging</label>
+                <button
+                  type="button"
+                  @click="addDimensionItem"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Tambah Dimensi
+                </button>
+              </div>
+
+              <div class="space-y-2">
+                <div
+                  v-for="(dItem, idx) in dimensionsList"
+                  :key="idx"
+                  class="flex items-center gap-2 p-2 bg-gray-50 rounded-xl"
+                >
+                  <input
+                    v-model="dItem.label"
+                    placeholder="Label (Tinggi Total)"
+                    class="w-1/3 px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                  />
+                  <input
+                    v-model="dItem.value"
+                    placeholder="Keterangan (± 55 cm)"
+                    class="flex-1 px-3 py-1.5 text-xs border border-gray-200 rounded-lg bg-white"
+                  />
+                  <button
+                    type="button"
+                    @click="removeDimensionItem(idx)"
+                    class="p-1 text-gray-400 hover:text-red-600 rounded-lg"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -723,6 +1213,23 @@ onMounted(async () => {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Fallback Not Found -->
+      <div v-else class="text-center py-16 bg-white rounded-2xl border border-gray-200 p-8">
+        <div class="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-gray-900 mb-2">Produk Tidak Ditemukan</h3>
+        <p class="text-sm text-gray-500 mb-6">Produk dengan ID #{{ route.params.id }} tidak ditemukan di sistem atau telah dihapus.</p>
+        <button
+          @click="router.push('/products')"
+          class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-rose-600 rounded-xl hover:bg-rose-700 transition-colors shadow-sm"
+        >
+          Kembali ke Daftar Produk
+        </button>
       </div>
     </div>
 
