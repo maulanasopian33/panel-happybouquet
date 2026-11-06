@@ -4,7 +4,7 @@
 |---|---|
 | Versi | 1.0 |
 | Tanggal | 2026-11-06 |
-| Status | Menunggu persetujuan |
+| Status | Terimplementasi (2026-11-06) |
 | Sumber | brief v1.0, prd-developer v1.0 |
 | Repo | panel (UI), api (data + render) |
 
@@ -48,7 +48,7 @@ ProjectView   ◀──preview───  /public/uploads/...
 | `src/services/mediaCreatorRenderService.js` | geometri + render jimp |
 | `src/controllers/mediaCreatorController.js` | HTTP, validasi zod, envelope response |
 | `src/routes/mediaCreatorRoutes.js` | daftar endpoint |
-| `database/migrations/…-create-media-creator*.js` | 3 migrasi |
+| `migrations/…-create-media-creator*.js` | 3 migrasi |
 
 Registrasi route di `src/app.js`: `app.use('/api/media-creator', mediaCreatorRoutes)`.
 Asosiasi di `src/models/index.js`: Project→Media (source), Project→Output, Output→Template, Output→Media (result), Template→Media (watermark).

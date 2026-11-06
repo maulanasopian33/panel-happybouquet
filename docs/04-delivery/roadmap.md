@@ -4,7 +4,7 @@
 |---|---|
 | Versi | 1.0 |
 | Tanggal | 2026-11-06 |
-| Status | Menunggu persetujuan |
+| Status | Terimplementasi (2026-11-06) |
 | Sumber | prd-developer v1.0, architecture v1.0 |
 
 ## Fase & gerbang
@@ -16,6 +16,8 @@
 | F3 — Render (1–1,5 hari) | `mediaCreatorRenderService`, endpoint generate, lock, cleanup | PNG per template | AC-03.x, AC-04.x |
 | F4 — Hasil & pembersihan (0,5 hari) | preview/unduh/hapus output, hapus project cascade | Media Library terisi | AC-05.x |
 | F5 — Hardening & rilis (0,5 hari) | rate limit, test API/panel, dokumentasi, deploy | siap produksi | checklist keamanan |
+
+Status 2026-11-06: F0–F4 selesai di dev (API + panel); F5 tersisa deploy ke server produksi/uji `jimp` di shared hosting.
 
 Total estimasi: **4,5–5,5 hari kerja** satu developer.
 

@@ -43,7 +43,7 @@ Body sama (parsial diperbolehkan). 200 + template. 404 bila tidak ada.
 
 ### API-05 `GET /projects`
 Query: `?page`, `?limit`, `?status`, `?q` (cari nama).
-Respons: `{ projects: Project[], pagination: {...} }`, tiap project menyertakan `sourceMedia`, `outputCount`, `outputs` ringkas (id, templateName, width, height, mediaId, path).
+Respons: `{ projects: Project[], pagination: {...} }`, tiap project menyertakan `sourceMedia` dan seluruh `outputs` (beserta `media`).
 
 ### API-06 `POST /projects`
 ```json
@@ -56,7 +56,7 @@ Respons: `{ projects: Project[], pagination: {...} }`, tiap project menyertakan 
 404 bila tidak ada.
 
 ### API-08 `PUT /projects/:id`
-Body: `name`, `source_media_id`, `template_ids`. Mengubah `source_media_id` menandai output lama sebagai usang (`status` project kembali `draft`, output tidak dihapus sampai digenerate ulang) — `[ASUMSI]`.
+Body: `name`, `source_media_id`, `template_ids`. Mengubah `source_media_id` menghapus output lama + baris Media hasil dan mengembalikan `status` ke `draft` (foto baru membuat hasil lama tidak relevan).
 
 ### API-09 `DELETE /projects/:id`
 200. Menghapus output + file PNG + baris `Media` hasil render. Foto sumber & logo tidak dihapus.

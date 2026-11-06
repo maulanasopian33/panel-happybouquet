@@ -221,6 +221,9 @@ const navItems: NavItem[] = [
         { name: 'Produk', path: '/products' },
         { name: 'Kategori', path: '/categories' },
         { name: 'Inventory', path: '/inventory', adminOnly: true },
+        { name: 'Media Library', path: '/media', adminOnly: true },
+        { name: 'Media Kreator', path: '/media-creator', adminOnly: true },
+        { name: 'Template Watermark', path: '/media-creator/templates', adminOnly: true },
     ]
   },
   { 
@@ -286,7 +289,6 @@ const navItems: NavItem[] = [
     children: [
         { name: 'Pengaturan Toko', path: '/settings' },
         { name: 'Banner Depan', path: '/banners' },
-        { name: 'Media Library', path: '/media' },
         { name: 'Platform Order', path: '/channels' },
         { name: 'Staff Admin', path: '/users' },
         { name: 'Notifikasi', path: '/notifications' },

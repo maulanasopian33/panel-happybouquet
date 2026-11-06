@@ -4,7 +4,7 @@
 |---|---|
 | Versi | 1.0 |
 | Tanggal | 2026-11-06 |
-| Status | Menunggu persetujuan |
+| Status | Terimplementasi (2026-11-06) |
 | Sumber | `docs/00-brief/project-brief.md` v1.0 |
 | Repo | `PanelHappyBouquet` (UI) + `../api/api-happyBouquet` (model & render) |
 
@@ -19,6 +19,7 @@
 - BR-08: Menghapus template tidak menghapus output lama (`template_id` menjadi `NULL`).
 - BR-09: Foto sumber diambil dari Media Library atau diunggah langsung (format & batas 2 MB mengikuti middleware media existing).
 - BR-10: Logo watermark wajib berasal dari Media Library (tidak menerima URL eksternal) untuk mencegah SSRF.
+- BR-11: Mengganti foto sumber pada project menghapus semua output lama (file + baris `Media`) dan mengembalikan status ke `draft`.
 
 ## 2. Functional requirements
 

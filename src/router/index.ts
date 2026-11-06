@@ -127,6 +127,42 @@ const router = createRouter({
           meta: { requiresAdmin: true }
         },
         {
+          path: '/media-creator',
+          name: 'media-creator',
+          component: () => import('../views/media-creator/ProjectListView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/media-creator/templates',
+          name: 'media-creator-templates',
+          component: () => import('../views/media-creator/TemplateListView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/media-creator/templates/new',
+          name: 'media-creator-template-create',
+          component: () => import('../views/media-creator/TemplateFormView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/media-creator/templates/:id/edit',
+          name: 'media-creator-template-edit',
+          component: () => import('../views/media-creator/TemplateFormView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/media-creator/new',
+          name: 'media-creator-project-create',
+          component: () => import('../views/media-creator/ProjectWorkspaceView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
+          path: '/media-creator/:id',
+          name: 'media-creator-project',
+          component: () => import('../views/media-creator/ProjectWorkspaceView.vue'),
+          meta: { requiresAdmin: true }
+        },
+        {
           path: '/channels',
           name: 'channels',
           component: () => import('../views/channel/OrderChannelView.vue'),

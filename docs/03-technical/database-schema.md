@@ -4,7 +4,7 @@
 |---|---|
 | Versi | 1.0 |
 | Tanggal | 2026-11-06 |
-| Status | Menunggu persetujuan |
+| Status | Terimplementasi (2026-11-06) |
 | DB | MySQL/MariaDB (Sequelize, repo `api`) |
 
 ## 1. `MediaCreatorTemplates`
@@ -31,9 +31,10 @@ Index: `is_active`.
 |---|---|---|---|---|
 | id | INTEGER PK AI | no | | |
 | name | STRING(120) | no | | nama project |
-| source_media_id | INTEGER FK `Media.id` | no | | foto produk |
+| source_media_id | INTEGER FK `Media.id` | yes | NULL | foto produk; SET NULL bila media dihapus |
 | status | ENUM(`draft`,`done`,`partial`) | no | `draft` | dihitung ulang saat generate |
 | created_by | INTEGER FK `Users.id` | yes | NULL | admin pembuat |
+| template_ids | JSON | yes | NULL | daftar ID template terpilih (maks 8) |
 | createdAt / updatedAt | DATETIME | no | | |
 
 Index: `createdAt`, `status`.
@@ -44,7 +45,7 @@ Index: `createdAt`, `status`.
 | id | INTEGER PK AI | no | | |
 | project_id | INTEGER FK `MediaCreatorProjects.id` | no | | ON DELETE CASCADE |
 | template_id | INTEGER FK `MediaCreatorTemplates.id` | yes | NULL | ON DELETE SET NULL |
-| media_id | INTEGER FK `Media.id` | yes | NULL | file PNG hasil |
+| media_id | INTEGER FK `Media.id` | no | | file PNG hasil |
 | template_name | STRING(100) | no | | nama saat render (snapshot) |
 | width / height | INTEGER | no | | dimensi hasil |
 | file_size | INTEGER | no | | byte |
@@ -66,7 +67,7 @@ Users 1 ──< MediaCreatorProjects (created_by)
 Tidak ada perubahan pada tabel `Media` (hanya penambahan baris).
 
 ## 5. Migrasi
-Tiga file CommonJS di `database/migrations/` (repo `api`), urutan:
+Tiga file CommonJS di `migrations/` (repo `api`), urutan:
 1. `create-media-creator-templates`
 2. `create-media-creator-projects`
 3. `create-media-creator-outputs` (setelah 1 & 2)
