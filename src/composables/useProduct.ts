@@ -27,11 +27,11 @@ export function useProduct() {
     }
   };
 
-  const fetchProductById = async (id: string | number) => {
+  const fetchProductBySlug = async (slug: string) => {
     loading.value = true;
     error.value = null;
     try {
-      const response = await apiJson(`/products/${id}`);
+      const response = await apiJson(`/products/slug/${encodeURIComponent(slug)}`);
       const data = await response.json();
       if (data.status) {
         return data.data as Product;
@@ -130,7 +130,7 @@ export function useProduct() {
     loading.value = true;
     error.value = null;
     try {
-      await apiJson(`/products/${id}`, {
+      const res = await apiJson(`/products/${id}`, {
         method: 'PUT',
         body: JSON.stringify({
           name: updates.name,
@@ -149,6 +149,8 @@ export function useProduct() {
           review_count: updates.review_count,
         })
       });
+      const updated = await res.json();
+      if (!updated.status) throw new Error(updated.message);
 
       // Update cost templates
       const templates: any[] = [];
@@ -192,6 +194,7 @@ export function useProduct() {
       }
 
       await fetchProducts();
+      return updated.data as Product;
     } catch (e: any) {
       error.value = e.message || 'Gagal mengupdate produk';
       throw e;
@@ -279,7 +282,7 @@ export function useProduct() {
     loading,
     error,
     fetchProducts,
-    fetchProductById,
+    fetchProductBySlug,
     addProduct,
     updateProduct,
     deleteProduct,

@@ -1,3 +1,15 @@
+LATEST UPDATES - 06 November 2026
+=================================
+
+15. MIGRASI DETAIL PRODUK KE SLUG (API GET /products/:id dihapus):
+    - `useProduct.fetchProductById` diganti `fetchProductBySlug` → `GET /products/slug/:slug`.
+    - Route panel `/products/:id` menjadi `/products/:slug`; daftar produk mengarahkan ke slug.
+    - Detail & form edit memakai slug untuk memuat, tetapi update/hapus tetap memakai ID produk.
+    - Tombol "Edit Lengkap" diperbaiki ke `/products/create?edit=<slug>` (sebelumnya `/products/new` tidak terdaftar).
+    - `updateProduct` mengembalikan produk hasil update; detail redirect ke slug baru bila nama produk diubah.
+
+Timestamp: 2026-11-06 10:05:00
+
 LATEST UPDATES - 02 November 2026
 ===================================
 

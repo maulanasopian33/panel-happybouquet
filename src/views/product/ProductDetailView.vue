@@ -31,7 +31,7 @@ interface KeyValueItem {
 
 const router = useRouter();
 const route = useRoute();
-const { fetchProductById, updateProduct, deleteProduct, getCostTemplates, calculateBaseCost, calculateHPP } = useProduct();
+const { fetchProductBySlug, updateProduct, deleteProduct, getCostTemplates, calculateBaseCost, calculateHPP } = useProduct();
 const { categories, fetchCategories } = useCategory();
 const { materials, fetchMaterials } = useInventory();
 const { channels, fetchChannels } = useOrderChannel();
@@ -141,8 +141,8 @@ const formatDate = (date: string) => {
 const loadProduct = async () => {
   loading.value = true;
   try {
-    const id = route.params.id as string;
-    const data = await fetchProductById(id);
+    const slug = route.params.slug as string;
+    const data = await fetchProductBySlug(slug);
     if (data) {
       product.value = data;
       // Sync to form
@@ -314,8 +314,11 @@ const handleSave = async () => {
       review_count: Number(reviewCount.value) || 0,
     };
 
-    await updateProduct(route.params.id as string, payload);
+    const updated = await updateProduct(String(product.value!.id), payload);
     toast.success('Perubahan berhasil disimpan');
+    if (updated?.slug && updated.slug !== route.params.slug) {
+      await router.replace(`/products/${updated.slug}`);
+    }
     await loadProduct();
   } catch (e: any) {
     toast.error(e.message || 'Gagal menyimpan perubahan');
@@ -331,7 +334,7 @@ const confirmDelete = () => {
 const handleDelete = async () => {
   deleting.value = true;
   try {
-    await deleteProduct(route.params.id as string);
+    await deleteProduct(String(product.value!.id));
     toast.success('Produk berhasil dihapus');
     router.push('/products');
   } catch (e: any) {
@@ -372,7 +375,7 @@ onMounted(async () => {
           <div v-if="!loading && product" class="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <!-- Edit Lengkap Button -->
             <button
-              @click="router.push(`/products/new?edit=${product.id}`)"
+              @click="router.push(`/products/create?edit=${product.slug}`)"
               class="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl hover:bg-rose-100 transition-colors shadow-sm"
               title="Buka form wizard lengkap untuk produk ini"
             >
@@ -1223,7 +1226,7 @@ onMounted(async () => {
           </svg>
         </div>
         <h3 class="text-lg font-bold text-gray-900 mb-2">Produk Tidak Ditemukan</h3>
-        <p class="text-sm text-gray-500 mb-6">Produk dengan ID #{{ route.params.id }} tidak ditemukan di sistem atau telah dihapus.</p>
+        <p class="text-sm text-gray-500 mb-6">Produk dengan slug "{{ route.params.slug }}" tidak ditemukan di sistem atau telah dihapus.</p>
         <button
           @click="router.push('/products')"
           class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-rose-600 rounded-xl hover:bg-rose-700 transition-colors shadow-sm"

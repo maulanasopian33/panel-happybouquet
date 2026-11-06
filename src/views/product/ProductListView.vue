@@ -188,7 +188,12 @@ const goToCreate = () => {
 };
 
 const goToDetail = (id: string | number) => {
-  router.push(`/products/${id}`);
+  const slug = products.value.find((p) => String(p.id) === String(id))?.slug;
+  if (!slug) {
+    toast.error('Produk tidak memiliki slug');
+    return;
+  }
+  router.push(`/products/${slug}`);
 };
 
 const toggleSort = (field: typeof sortBy.value) => {

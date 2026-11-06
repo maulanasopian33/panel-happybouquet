@@ -32,7 +32,7 @@ const router = createRouter({
           component: () => import('../views/product/ProductFormView.vue'),
         },
         {
-          path: '/products/:id',
+          path: '/products/:slug',
           name: 'product-detail',
           component: () => import('../views/product/ProductDetailView.vue'),
         },

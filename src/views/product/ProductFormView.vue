@@ -16,14 +16,15 @@ import MediaPicker from '@/components/media/MediaPicker.vue';
 
 const router = useRouter();
 const route = useRoute();
-const { addProduct, updateProduct, fetchProductById, calculateBaseCost, calculateHPP } = useProduct();
+const { addProduct, updateProduct, fetchProductBySlug, calculateBaseCost, calculateHPP } = useProduct();
 const { categories, fetchCategories } = useCategory();
 const { materials, fetchMaterials } = useInventory();
 const { channels, fetchChannels } = useOrderChannel();
 const toast = useToast();
 
-const editId = computed(() => route.query.edit as string | undefined);
-const isEditMode = computed(() => !!editId.value);
+const editSlug = computed(() => route.query.edit as string | undefined);
+const editProductId = ref<string | null>(null);
+const isEditMode = computed(() => !!editSlug.value);
 const currentStep = ref(1);
 const submitting = ref(false);
 
@@ -267,7 +268,7 @@ const handleSubmit = async () => {
       payload.gbp_location = gbpLocation.value;
     }
     if (isEditMode.value) {
-      await updateProduct(editId.value!, payload);
+      await updateProduct(editProductId.value!, payload);
       toast.success('Produk berhasil diupdate');
     } else {
       await addProduct(payload);
@@ -285,8 +286,9 @@ onMounted(async () => {
   await Promise.all([fetchCategories(), fetchMaterials(), fetchChannels()]);
 
   if (isEditMode.value) {
-    const product = await fetchProductById(editId.value!);
+    const product = await fetchProductBySlug(editSlug.value!);
     if (product) {
+      editProductId.value = String(product.id);
       form.name = product.name;
       form.description = product.description || '';
       form.sellingPrice = Number(product.price) || 0;
