@@ -59,26 +59,31 @@ const previewStyle = computed(() =>
 
 onMounted(async () => {
   if (!templateId) return
-  const template = await mediaCreatorService.getTemplate(templateId)
-  initializing.value = false
-  if (!template) {
-    notFound.value = true
-    return
-  }
+  try {
+    const template = await mediaCreatorService.getTemplate(templateId)
+    if (!template) {
+      notFound.value = true
+      return
+    }
 
-  form.value = {
-    name: template.name,
-    width: template.width,
-    height: template.height,
-    watermark_position: template.watermark_position,
-    watermark_x: template.watermark_x ?? 50,
-    watermark_y: template.watermark_y ?? 90,
-    watermark_scale: template.watermark_scale,
-    watermark_opacity: template.watermark_opacity,
-    margin: template.margin,
-    is_active: template.is_active,
+    form.value = {
+      name: template.name,
+      width: template.width,
+      height: template.height,
+      watermark_position: template.watermark_position,
+      watermark_x: template.watermark_x ?? 50,
+      watermark_y: template.watermark_y ?? 90,
+      watermark_scale: template.watermark_scale,
+      watermark_opacity: template.watermark_opacity,
+      margin: template.margin,
+      is_active: template.is_active,
+    }
+    logo.value = template.watermark || null
+  } catch (_) {
+    notFound.value = true
+  } finally {
+    initializing.value = false
   }
-  logo.value = template.watermark || null
 })
 
 const applyPreset = (preset: { width: number; height: number }) => {
@@ -359,8 +364,7 @@ const handleSave = async () => {
               class="relative overflow-hidden bg-slate-300 dark:bg-slate-700"
               :style="{
                 aspectRatio: `${form.width || 1} / ${form.height || 1}`,
-                maxWidth: '100%',
-                maxHeight: '340px',
+                maxWidth: `calc(340px * ${form.width || 1} / ${form.height || 1})`,
                 width: '100%',
               }"
             >

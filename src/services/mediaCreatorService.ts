@@ -37,10 +37,9 @@ export const mediaCreatorService = {
       .then((res) => unwrap<TemplateListResult>(res))
   },
 
-  // API belum punya endpoint detail template; ambil dari daftar.
-  async getTemplate(id: number) {
-    const result = await mediaCreatorService.listTemplates({ page: 1, limit: 50 })
-    return result.templates.find((t) => t.id === id) || null
+  getTemplate(id: number) {
+    return apiJson(`/media-creator/templates/${id}`)
+      .then((res) => unwrap<MediaCreatorTemplate>(res))
   },
 
   createTemplate(input: MediaCreatorTemplateInput) {

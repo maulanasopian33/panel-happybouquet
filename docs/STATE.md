@@ -14,8 +14,8 @@ Diperbarui: 2026-11-06 | Tahap: **Media Kreator F0–F4 selesai di dev; F5 (depl
 ## Posisi sekarang
 - **F0–F4 selesai**: 3 model + 3 migrasi (sudah dijalankan di DB dev), `jimp@0.22.12`, service template/project/render, controller zod, route `/api/media-creator`, rate limit generate 30/menit, lock per project (409).
 - **Panel selesai**: halaman daftar template, form template + preview, daftar project, workspace (foto, unggah, pilih template, generate berurutan, status per template, hasil, preview/unduh/hapus), route admin, sidebar Katalog → Media.
-- **Verifikasi dev**: `api` test `tests/mediaCreator.test.js` 10/10 lulus (±45 s, `--runInBand`); `panel` `npm test` 18/18 lulus dan `npm run build` lulus; smoke API nyata (login → upload → template → project → generate) 215 ms untuk 300×300, cleanup bersih.
-- **Dokumen diselaraskan dengan implementasi**: `source_media_id` nullable (SET NULL), kolom `template_ids` JSON, ganti foto sumber menghapus output lama (BR-11), path migrasi `migrations/`, jumlah endpoint 11 + 6 route panel.
+- **Verifikasi dev**: `api` test `tests/mediaCreator.test.js` 11/11 lulus (±45 s, `--runInBand`); `panel` `npm test` 18/18 lulus dan `npm run build` lulus; smoke API nyata (login → upload → template → project → generate) 215 ms untuk 300×300, cleanup bersih.
+- **Dokumen diselaraskan dengan implementasi**: `source_media_id` nullable (SET NULL), kolom `template_ids` JSON, ganti foto sumber menghapus output lama (BR-11), path migrasi `migrations/`, jumlah endpoint 12 + 6 route panel.
 
 ## Keputusan
 - 2026-11-06: Media Kreator memakai pipeline app-docs; dokumen fitur disimpan di repo panel, kontrak API tetap milik repo `api`.

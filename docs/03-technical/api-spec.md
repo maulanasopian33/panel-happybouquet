@@ -14,6 +14,9 @@
 Query: `?active=true` (opsional), `?page`, `?limit`.
 Respons `data`: `{ templates: Template[], pagination: { total, page, limit, totalPages } }`.
 
+### API-01b `GET /templates/:id`
+200 + objek template. 404 bila tidak ada. Dipakai halaman edit panel.
+
 ### API-02 `POST /templates`
 Body JSON:
 ```json

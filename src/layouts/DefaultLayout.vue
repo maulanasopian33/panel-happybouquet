@@ -79,11 +79,11 @@
                   :key="child.path"
                   :to="child.path!"
                   class="block px-3 py-2.5 text-sm font-medium rounded-lg transition-colors relative"
-                  :class="$route.path.startsWith(child.path!) && (child.path !== '/' || $route.path === '/')
+                  :class="isChildActivePath(child.path)
                     ? 'text-white bg-slate-800/80 shadow-sm' 
                     : 'text-slate-500 hover:text-slate-200 hover:bg-slate-800/40'"
                 >
-                  <div v-if="$route.path.startsWith(child.path!) && (child.path !== '/' || $route.path === '/')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-rose-500"></div>
+                  <div v-if="isChildActivePath(child.path)" class="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-rose-500"></div>
                   {{ child.name }}
                 </router-link>
               </div>
@@ -310,8 +310,23 @@ const toggleMenu = (name: string) => {
 
 const isChildActive = (item: NavItem) => {
     if (!item.children) return false
-    return item.children.some(child => child.path && route.path.startsWith(child.path) && (child.path !== '/' || route.path === '/'))
+    return item.children.some(child => isChildActivePath(child.path))
 }
+
+// Path anak terpanjang yang cocok, agar /media-creator/templates tidak dianggap /media-creator.
+const activeChildPath = computed(() => {
+    let best = ''
+    for (const item of navItems) {
+        for (const child of item.children || []) {
+            if (!child.path) continue
+            const match = route.path === child.path || route.path.startsWith(`${child.path}/`)
+            if (match && child.path.length > best.length) best = child.path
+        }
+    }
+    return best
+})
+
+const isChildActivePath = (path?: string) => !!path && path === activeChildPath.value
 
 const isAdminOrStaff = computed(() => {
     if (!user.value) return false
@@ -337,12 +352,12 @@ const filteredNavItems = computed(() => {
 })
 
 const currentRouteName = computed(() => {
-    for (const item of navItems) {
-        if (item.path === route.path) return item.name
-        if (item.children) {
-            const child = item.children.find(c => c.path === route.path || (c.path !== '/' && route.path.startsWith(c.path as string)))
-            if (child) return child.name
-        }
+    const item = navItems.find(i => i.path === route.path)
+    if (item) return item.name
+
+    for (const nav of navItems) {
+        const child = nav.children?.find(c => c.path === activeChildPath.value)
+        if (child) return child.name
     }
     return 'Dashboard'
 })

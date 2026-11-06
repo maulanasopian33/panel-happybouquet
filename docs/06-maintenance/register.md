@@ -7,7 +7,7 @@
 ## CR-0001 — Media Kreator
 - **Masalah:** pembuatan materi promosi produk masih manual di aplikasi eksternal, watermark tidak konsisten, hasil tidak terdokumentasi.
 - **Perubahan:** modul baru di panel + endpoint baru di API untuk template, project, dan render PNG server-side.
-- **Dampak:** tabel baru (3), endpoint baru (11), route panel baru (6), dependensi API baru (`jimp`).
+- **Dampak:** tabel baru (3), endpoint baru (12), route panel baru (6), dependensi API baru (`jimp`).
 - **Tidak berubah:** modul produk, media library existing, storefront.
 - **Catatan implementasi (2026-11-06):**
   - `source_media_id` nullable (`ON DELETE SET NULL`) agar project tidak yatim saat foto dihapus dari Media Library.
@@ -15,4 +15,4 @@
   - Mengganti foto sumber menghapus output lama dan mengembalikan status `draft` (bukan hanya menandai usang).
   - Hapus output menghapus baris output lebih dulu, lalu file + baris `Media`.
   - Test API memakai kanvas 240 px karena Jimp sangat lambat di sandbox Jest; render produksi 300 px terukur ±215 ms.
-- **Verifikasi:** `api` 10/10 test lulus; `panel` 18/18 test lulus + build lulus; smoke API nyata lulus (upload → template → project → generate → hapus).
+- **Verifikasi:** `api` 11/11 test lulus; `panel` 18/18 test lulus + build lulus; smoke API nyata lulus (upload → template → project → generate → hapus).

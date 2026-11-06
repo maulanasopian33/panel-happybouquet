@@ -3,12 +3,12 @@ LATEST UPDATES - 06 November 2026
 
 17. MEDIA KREATOR — TEMPLATE WATERMARK + GENERATE PNG MULTI-RASIO:
     - API (repo `api`): 3 tabel baru (`MediaCreatorTemplates`, `MediaCreatorProjects`, `MediaCreatorOutputs`) + migrasi, dependensi `jimp@0.22.12`.
-    - Endpoint `/api/media-creator`: CRUD template (4), CRUD project (5), generate per template + hapus output; rate limit generate 30/menit, lock per project (409), timeout render 30 s.
+    - Endpoint `/api/media-creator`: template (5: list, detail, create, update, delete), project (5), generate per template + hapus output (2) — total 12; rate limit generate 30/menit, lock per project (409), timeout render 30 s.
     - Template: kanvas 200–2048 px, 9 posisi + custom X/Y %, skala 5–100%, opacity, margin, aktif/nonaktif. Satu project maksimal 8 template aktif.
     - Output PNG dicatat sebagai baris `Media` (muncul di Media Library) + snapshot konfigurasi; generate ulang mengganti output lama; hapus project menghapus semua file hasil; hapus template tidak menghapus hasil lama.
     - Panel: `/media-creator` (daftar project + filter/pagination), `/media-creator/templates` (daftar + form + preview), `/media-creator/new` dan `/:id` (foto sumber/unggah, pilih template, generate berurutan, status per template, preview/unduh/hapus hasil).
     - Sidebar Katalog → Media Library / Media Kreator / Template Watermark (admin).
-    - Verifikasi: `api` test 10/10, `panel` test 18/18 + `npm run build` lulus, smoke API nyata lulus (render 300×300 ±215 ms).
+    - Verifikasi: `api` test 11/11, `panel` test 18/18 + `npm run build` lulus, smoke API nyata lulus (render 300×300 ±215 ms).
     - Sisa F5: jalankan migrasi + uji `jimp` di server produksi, lalu deploy panel.
 
 Timestamp: 2026-11-06 19:55:00
