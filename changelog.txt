@@ -10,6 +10,15 @@ LATEST UPDATES - 06 November 2026
 
 Timestamp: 2026-11-06 10:05:00
 
+16. SINKRONISASI GET/POST/UPDATE PRODUK DENGAN KONTRAK API:
+    - GET detail kini `?include_costs=true`; resep (bahan + qty) dan biaya jasa dibaca dari `costTemplates` lewat `parseCostTemplates`, tidak lagi hanya biaya jasa.
+    - Saluran pesanan dibaca dari `orderChannels` (termasuk `store_url` per channel) dan disimpan ke `POST /products/:id/channels`; input `store_url` ditambahkan di detail & form.
+    - `photo_url` bisa dikosongkan (kirim `null`, bukan dihilangkan); `preorder_duration` dikirim `null` saat produk tipe ready.
+    - Update cost template tidak lagi menambah duplikat: template lama yang tidak cocok dihapus, yang baru ditambahkan.
+    - Daftar bahan hanya di-fetch bila resep dipakai.
+
+Timestamp: 2026-11-06 11:10:00
+
 LATEST UPDATES - 02 November 2026
 ===================================
 

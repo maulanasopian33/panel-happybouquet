@@ -31,7 +31,7 @@ interface KeyValueItem {
 
 const router = useRouter();
 const route = useRoute();
-const { fetchProductBySlug, updateProduct, deleteProduct, getCostTemplates, calculateBaseCost, calculateHPP } = useProduct();
+const { fetchProductBySlug, updateProduct, deleteProduct, parseCostTemplates, calculateBaseCost, calculateHPP } = useProduct();
 const { categories, fetchCategories } = useCategory();
 const { materials, fetchMaterials } = useInventory();
 const { channels, fetchChannels } = useOrderChannel();
@@ -153,7 +153,12 @@ const loadProduct = async () => {
       form.status = data.is_active ? 'active' : 'inactive';
       form.type = data.type || 'ready';
       form.preorder_duration = data.preorder_duration;
+      form.photo_url = data.photo_url || null;
       photoPreview.value = data.photo_url || null;
+      form.channelEntries = (data.orderChannels || []).map((oc: any) => ({
+        channel_id: oc.id,
+        store_url: oc.ProductOrderChannel?.store_url || '',
+      }));
 
       // Populate customizations
       if (data.gallery_urls && Array.isArray(data.gallery_urls)) {
@@ -190,18 +195,10 @@ const loadProduct = async () => {
         reviewCount.value = Number(data.review_count);
       }
 
-      // Load cost templates
-      try {
-        const templates = await getCostTemplates(Number(data.id));
-        if (templates && templates.length > 0) {
-          const laborTemplate = templates.find((t: any) => t.cost_type === 'labor');
-          if (laborTemplate) {
-            form.laborCost = laborTemplate.amount;
-          }
-        }
-      } catch (e) {
-        // Ignore error loading templates
-      }
+      // Load cost templates ke bentuk resep + biaya jasa
+      const parsedCosts = parseCostTemplates(data.costTemplates, materials.value);
+      form.recipe = parsedCosts.recipe;
+      form.laborCost = parsedCosts.laborCost;
     }
   } catch (e: any) {
     toast.error('Gagal memuat produk');
@@ -228,7 +225,7 @@ const handleMediaSelect = (media: any) => {
 };
 
 const removePhoto = () => {
-  form.photo_url = undefined;
+  form.photo_url = null;
   photoPreview.value = null;
 };
 
@@ -346,7 +343,8 @@ const handleDelete = async () => {
 };
 
 onMounted(async () => {
-  await Promise.all([loadProduct(), fetchCategories(), fetchMaterials(), fetchChannels()]);
+  await Promise.all([fetchCategories(), fetchMaterials(), fetchChannels()]);
+  await loadProduct();
 });
 </script>
 
@@ -1213,6 +1211,25 @@ onMounted(async () => {
                 />
                 <span class="text-sm font-medium text-gray-700">{{ channel.name }}</span>
               </label>
+            </div>
+
+            <div v-if="form.channelEntries?.length" class="mt-3 space-y-2">
+              <p class="text-xs text-gray-500">URL toko/checkout per saluran (opsional, dipakai tombol order di storefront)</p>
+              <div
+                v-for="entry in form.channelEntries"
+                :key="entry.channel_id"
+                class="flex flex-col sm:flex-row sm:items-center gap-2"
+              >
+                <span class="text-xs sm:text-sm font-medium text-gray-700 sm:w-28 shrink-0">
+                  {{ channels.find(c => c.id === entry.channel_id)?.name || 'Channel' }}
+                </span>
+                <input
+                  v-model="entry.store_url"
+                  type="url"
+                  placeholder="https://wa.me/628..."
+                  class="flex-1 px-3 py-2 text-xs sm:text-sm border border-gray-200 rounded-lg bg-white"
+                />
+              </div>
             </div>
           </div>
         </div>

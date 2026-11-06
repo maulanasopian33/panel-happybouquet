@@ -29,6 +29,7 @@ export interface Product {
     type?: ProductType;
     preorder_duration?: number;
     orderChannels?: OrderChannel[];
+    costTemplates?: any[];
     baseCost?: number;
     laborCost?: number;
     sellingPrice?: number;

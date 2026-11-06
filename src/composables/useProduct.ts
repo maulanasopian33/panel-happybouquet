@@ -1,8 +1,57 @@
 import { ref } from 'vue';
-import type { Product, ProductInput } from '@/types/product';
+import type { Product, ProductInput, RecipeItem } from '@/types/product';
 import type { Material } from '@/types/inventory';
 import { useOrderChannel } from '@/composables/useOrderChannel';
 import { apiFetch, apiJson } from '@/lib/apiFetch';
+
+const fetchMaterialsList = async (): Promise<Material[]> => {
+  const res = await apiJson('/materials');
+  const data = await res.json();
+  return data.status ? data.data : [];
+};
+
+const buildCostTemplates = (recipe: RecipeItem[], laborCost: number, materials: Material[]) => {
+  const templates: any[] = [];
+  for (const item of recipe) {
+    const mat = materials.find((m) => String(m.id) === String(item.materialId));
+    if (mat) {
+      templates.push({
+        name: `${mat.name} x${item.quantity}`,
+        cost_type: 'material',
+        amount: mat.pricePerUnit * item.quantity,
+      });
+    }
+  }
+  if (laborCost > 0) {
+    templates.push({ name: 'Biaya Jasa', cost_type: 'labor', amount: laborCost });
+  }
+  return templates;
+};
+
+// Kembalikan costTemplates API ke bentuk resep panel. Format nama mengikuti buildCostTemplates.
+// shortcut: template lama dengan nama lain tidak terbaca sebagai bahan, ganti skema API bila perlu.
+const parseCostTemplates = (templates: any[] | undefined, materials: Material[]) => {
+  const recipe: RecipeItem[] = [];
+  let laborCost = 0;
+  const byNameLength = [...materials].sort((a, b) => b.name.length - a.name.length);
+
+  for (const t of templates || []) {
+    if (t.cost_type === 'labor') {
+      laborCost += Number(t.amount) || 0;
+      continue;
+    }
+    if (t.cost_type !== 'material') continue;
+    const mat = byNameLength.find((m) => String(t.name || '').startsWith(`${m.name} x`));
+    if (!mat) continue;
+    const quantity = Number(String(t.name).slice(mat.name.length + 2));
+    recipe.push({
+      materialId: String(mat.id),
+      quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+    });
+  }
+
+  return { recipe, laborCost };
+};
 
 export function useProduct() {
   const products = ref<Product[]>([]);
@@ -31,7 +80,7 @@ export function useProduct() {
     loading.value = true;
     error.value = null;
     try {
-      const response = await apiJson(`/products/slug/${encodeURIComponent(slug)}`);
+      const response = await apiJson(`/products/slug/${encodeURIComponent(slug)}?include_costs=true`);
       const data = await response.json();
       if (data.status) {
         return data.data as Product;
@@ -75,34 +124,9 @@ export function useProduct() {
       const newProduct = prodData.data;
 
       // Submit cost templates (recipe + labor)
-      const templates: any[] = [];
-
-      if (input.recipe && input.recipe.length > 0) {
-        const matRes = await apiJson('/materials');
-        const matData = await matRes.json();
-        const materials: Material[] = matData.data || [];
-
-        for (const item of input.recipe) {
-          const mat = materials.find(m => m.id.toString() === item.materialId.toString());
-          if (mat) {
-            templates.push({
-              name: `${mat.name} x${item.quantity}`,
-              cost_type: 'material',
-              amount: mat.pricePerUnit * item.quantity
-            });
-          }
-        }
-      }
-
-      if (input.laborCost && input.laborCost > 0) {
-        templates.push({
-          name: 'Biaya Jasa',
-          cost_type: 'labor',
-          amount: input.laborCost
-        });
-      }
-
-      if (templates.length > 0) {
+      if ((input.recipe && input.recipe.length > 0) || (input.laborCost && input.laborCost > 0)) {
+        const materials = input.recipe && input.recipe.length > 0 ? await fetchMaterialsList() : [];
+        const templates = buildCostTemplates(input.recipe || [], input.laborCost || 0, materials);
         await apiJson(`/products/${newProduct.id}/cost-templates`, {
           method: 'POST',
           body: JSON.stringify(templates)
@@ -139,8 +163,8 @@ export function useProduct() {
           category_id: updates.categoryId,
           is_active: updates.status === 'active',
           type: updates.type || 'ready',
-          preorder_duration: updates.type === 'preorder' ? updates.preorder_duration : undefined,
-          photo_url: updates.photo_url || undefined,
+          preorder_duration: updates.type === 'preorder' ? updates.preorder_duration : null,
+          photo_url: updates.photo_url ?? null,
           gallery_urls: updates.gallery_urls,
           variants: updates.variants,
           specifications: updates.specifications,
@@ -152,39 +176,29 @@ export function useProduct() {
       const updated = await res.json();
       if (!updated.status) throw new Error(updated.message);
 
-      // Update cost templates
-      const templates: any[] = [];
+      // Sinkronkan cost templates: hapus yang berubah, tambah yang baru (hindari dobel).
+      if (updates.recipe !== undefined || updates.laborCost !== undefined) {
+        const materials = updates.recipe && updates.recipe.length > 0 ? await fetchMaterialsList() : [];
+        const desired = buildCostTemplates(updates.recipe || [], updates.laborCost || 0, materials);
+        const existingRes = await apiJson(`/products/${id}/cost-templates`);
+        const existingData = await existingRes.json();
+        const existing: any[] = existingData.status ? existingData.data : [];
+        const same = (a: any, b: any) =>
+          a.cost_type === b.cost_type && a.name === b.name && Number(a.amount) === Number(b.amount);
 
-      if (updates.recipe && updates.recipe.length > 0) {
-        const matRes = await apiJson('/materials');
-        const matData = await matRes.json();
-        const materials: Material[] = matData.data || [];
-
-        for (const item of updates.recipe) {
-          const mat = materials.find((m: any) => m.id.toString() === item.materialId.toString());
-          if (mat) {
-            templates.push({
-              name: `${mat.name} x${item.quantity}`,
-              cost_type: 'material',
-              amount: mat.pricePerUnit * item.quantity
-            });
+        for (const t of existing) {
+          if (!desired.some((d) => same(d, t))) {
+            await apiJson(`/products/${id}/cost-templates/${t.id}`, { method: 'DELETE' });
           }
         }
-      }
 
-      if (updates.laborCost && updates.laborCost > 0) {
-        templates.push({
-          name: 'Biaya Jasa',
-          cost_type: 'labor',
-          amount: updates.laborCost
-        });
-      }
-
-      if (templates.length > 0) {
-        await apiJson(`/products/${id}/cost-templates`, {
-          method: 'POST',
-          body: JSON.stringify(templates)
-        });
+        const missing = desired.filter((d) => !existing.some((t) => same(d, t)));
+        if (missing.length > 0) {
+          await apiJson(`/products/${id}/cost-templates`, {
+            method: 'POST',
+            body: JSON.stringify(missing)
+          });
+        }
       }
 
       // Update order channels
@@ -288,6 +302,7 @@ export function useProduct() {
     deleteProduct,
     bulkDeleteProducts,
     getCostTemplates,
+    parseCostTemplates,
     calculateBaseCost,
     calculateHPP
   };

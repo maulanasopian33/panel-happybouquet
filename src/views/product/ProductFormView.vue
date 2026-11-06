@@ -16,7 +16,7 @@ import MediaPicker from '@/components/media/MediaPicker.vue';
 
 const router = useRouter();
 const route = useRoute();
-const { addProduct, updateProduct, fetchProductBySlug, calculateBaseCost, calculateHPP } = useProduct();
+const { addProduct, updateProduct, fetchProductBySlug, parseCostTemplates, calculateBaseCost, calculateHPP } = useProduct();
 const { categories, fetchCategories } = useCategory();
 const { materials, fetchMaterials } = useInventory();
 const { channels, fetchChannels } = useOrderChannel();
@@ -171,7 +171,7 @@ const handleMediaSelect = (media: any) => {
 };
 
 const removePhoto = () => {
-  form.photo_url = undefined;
+  form.photo_url = null;
   photoPreview.value = null;
 };
 
@@ -296,7 +296,16 @@ onMounted(async () => {
       form.status = product.is_active ? 'active' : 'inactive';
       form.type = product.type || 'ready';
       form.preorder_duration = product.preorder_duration;
+      form.photo_url = product.photo_url || null;
       photoPreview.value = product.photo_url || null;
+      form.channelEntries = (product.orderChannels || []).map((oc: any) => ({
+        channel_id: oc.id,
+        store_url: oc.ProductOrderChannel?.store_url || '',
+      }));
+
+      const parsedCosts = parseCostTemplates(product.costTemplates, materials.value);
+      form.recipe = parsedCosts.recipe;
+      form.laborCost = parsedCosts.laborCost;
       gbpEnabled.value = product.gbp_posted || false;
       gbpLocation.value = product.gbp_location || '';
 
@@ -614,6 +623,25 @@ onMounted(async () => {
               />
               <span class="text-sm font-medium text-gray-700">{{ channel.name }}</span>
             </label>
+          </div>
+
+          <div v-if="form.channelEntries?.length" class="mt-3 space-y-2">
+            <p class="text-xs text-gray-500">URL toko/checkout per saluran (opsional, dipakai tombol order di storefront)</p>
+            <div
+              v-for="entry in form.channelEntries"
+              :key="entry.channel_id"
+              class="flex flex-col sm:flex-row sm:items-center gap-2"
+            >
+              <span class="text-xs sm:text-sm font-medium text-gray-700 sm:w-28 shrink-0">
+                {{ channels.find(c => c.id === entry.channel_id)?.name || 'Channel' }}
+              </span>
+              <input
+                v-model="entry.store_url"
+                type="url"
+                placeholder="https://wa.me/628..."
+                class="flex-1 px-3 py-2 text-xs sm:text-sm border border-gray-200 rounded-lg bg-white"
+              />
+            </div>
           </div>
         </div>
 
