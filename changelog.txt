@@ -9,7 +9,12 @@ LATEST UPDATES - 07 November 2026
     - Berkas panel: `src/views/google-business/GoogleBusinessPhotosView.vue`, `src/services/googleBusinessService.ts`, `src/lib/googleBusinessPhoto.ts`, `tests/googleBusinessPhoto.spec.ts`.
     - Verifikasi: `panel` 30/30 test lulus + `npm run build` lulus; `api` `tests/googleBusinessMedia.test.js` 12/12 lulus. Uji ke lokasi Google nyata belum dilakukan.
 
-Timestamp: 2026-11-07 10:15:00
+19. FOTO TOKO (GOOGLE BUSINESS) — PERBAIKAN PATH MEDIA & PRATINJAU:
+    - "Path media tidak valid" diperbaiki di API: guard path kini menerima seluruh `public/uploads` (termasuk output Media Kreator di `media-creator/`), bukan hanya `media/`; traversal tetap ditolak.
+    - Pratinjau sumber foto diperkecil jadi thumbnail 112–128 px dengan tombol hapus pilihan; gambar pada modal detail diperkecil (128 px) dan disejajarkan dengan metadata agar tidak mendominasi layar.
+    - Verifikasi: `panel` 30/30 test + `npm run build` lulus; `api` `tests/googleBusinessMedia.test.js` 12/12 lulus.
+
+Timestamp: 2026-11-07 10:45:00
 
 LATEST UPDATES - 06 November 2026
 =================================

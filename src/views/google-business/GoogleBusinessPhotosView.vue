@@ -96,16 +96,28 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-[220px,1fr] gap-4">
-          <div class="aspect-square rounded-xl border border-slate-200/60 dark:border-white/[0.06] bg-slate-50 dark:bg-surface-800 overflow-hidden flex items-center justify-center">
-            <img v-if="previewUrl" :src="previewUrl" alt="Pratinjau foto" class="w-full h-full object-contain" />
-            <div v-else class="text-center px-4">
-              <ImagePlus class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-              <p class="text-xs text-slate-400 dark:text-slate-500">Pratinjau foto</p>
+        <div class="flex flex-col sm:flex-row items-start gap-4">
+          <div class="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0">
+            <div class="w-full h-full rounded-xl border border-slate-200/60 dark:border-white/[0.06] bg-slate-50 dark:bg-surface-800 overflow-hidden flex items-center justify-center">
+              <img v-if="previewUrl" :src="previewUrl" alt="Pratinjau foto" class="w-full h-full object-cover" />
+              <div v-else class="text-center px-2">
+                <ImagePlus class="w-6 h-6 text-slate-300 dark:text-slate-600 mx-auto mb-1" />
+                <p class="text-[10px] text-slate-400 dark:text-slate-500">Pratinjau</p>
+              </div>
             </div>
+            <button
+              v-if="previewUrl"
+              type="button"
+              class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white flex items-center justify-center shadow-lg transition-colors"
+              title="Hapus pilihan"
+              aria-label="Hapus pilihan foto"
+              @click="clearPhotoSelection"
+            >
+              <X class="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          <div class="space-y-3">
+          <div class="flex-1 min-w-0 w-full space-y-3">
             <template v-if="uploadMode === 'media'">
               <button type="button" class="btn btn-secondary" @click="showMediaPicker = true">
                 <Images class="w-4 h-4" />
@@ -415,38 +427,40 @@
           </button>
         </div>
         <div class="card-body space-y-4">
-          <div class="rounded-xl overflow-hidden bg-slate-100 dark:bg-surface-800 flex items-center justify-center max-h-80">
-            <img
-              :src="detailItem.googleUrl || detailItem.thumbnailUrl"
-              :alt="detailItem.description || 'Foto lokasi'"
-              class="max-h-80 w-auto object-contain"
-            />
-          </div>
+          <div class="flex flex-col sm:flex-row sm:items-start gap-4">
+            <div class="w-32 h-32 shrink-0 rounded-xl overflow-hidden bg-slate-100 dark:bg-surface-800 flex items-center justify-center">
+              <img
+                :src="detailItem.googleUrl || detailItem.thumbnailUrl"
+                :alt="detailItem.description || 'Foto lokasi'"
+                class="w-full h-full object-cover"
+              />
+            </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Kategori</p>
-              <p class="font-medium text-slate-900 dark:text-white">{{ categoryLabel(detailItem.locationAssociation?.category) }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Sumber</p>
-              <p class="font-medium text-slate-900 dark:text-white">{{ mediaSource(detailItem) === 'customer' ? 'Pelanggan' : 'Pemilik' }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Dimensi</p>
-              <p class="font-medium text-slate-900 dark:text-white">{{ mediaDimensions(detailItem) }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Tayangan</p>
-              <p class="font-medium text-slate-900 dark:text-white">{{ formatNumber(mediaViews(detailItem)) }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Dibuat</p>
-              <p class="font-medium text-slate-900 dark:text-white">{{ formatMediaDate(detailItem.createTime) }}</p>
-            </div>
-            <div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Format</p>
-              <p class="font-medium text-slate-900 dark:text-white">{{ detailItem.mediaFormat || 'PHOTO' }}</p>
+            <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Kategori</p>
+                <p class="font-medium text-slate-900 dark:text-white">{{ categoryLabel(detailItem.locationAssociation?.category) }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Sumber</p>
+                <p class="font-medium text-slate-900 dark:text-white">{{ mediaSource(detailItem) === 'customer' ? 'Pelanggan' : 'Pemilik' }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Dimensi</p>
+                <p class="font-medium text-slate-900 dark:text-white">{{ mediaDimensions(detailItem) }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Tayangan</p>
+                <p class="font-medium text-slate-900 dark:text-white">{{ formatNumber(mediaViews(detailItem)) }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Dibuat</p>
+                <p class="font-medium text-slate-900 dark:text-white">{{ formatMediaDate(detailItem.createTime) }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Format</p>
+                <p class="font-medium text-slate-900 dark:text-white">{{ detailItem.mediaFormat || 'PHOTO' }}</p>
+              </div>
             </div>
           </div>
 
@@ -790,6 +804,16 @@ const clearSource = () => {
   photoUrl.value = ''
   imageDimensions.value = null
   description.value = ''
+  if (fileInput.value) fileInput.value.value = ''
+}
+
+// Tombol X pada pratinjau: hanya buang sumber foto, deskripsi dipertahankan.
+const clearPhotoSelection = () => {
+  selectedMedia.value = null
+  setFile(null)
+  photoUrl.value = ''
+  imageDimensions.value = null
+  uploadMsg.value = ''
   if (fileInput.value) fileInput.value.value = ''
 }
 

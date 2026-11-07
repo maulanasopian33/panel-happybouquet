@@ -25,4 +25,5 @@
 - **Tidak berubah:** skema DB, halaman Google Business lain, Media Library, storefront.
 - **Spesifikasi & task:** `docs/01-product/prd-google-business-photos.md` (FR/AC, kontrak API, TASK-16..26).
 - **Verifikasi (2026-11-07):** `api` test media 12/12 + `node --check`; `panel` 30/30 test + `npm run build` lulus.
+- **Perbaikan (2026-11-07):** guard path Media Library diperluas ke `public/uploads` (output Media Kreator sebelumnya ditolak "Path media tidak valid"); pratinjau upload & gambar modal detail diperkecil.
 - **Status:** selesai di dev; belum diuji ke lokasi Google nyata dan belum deploy.

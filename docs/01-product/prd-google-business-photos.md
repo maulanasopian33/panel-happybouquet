@@ -155,7 +155,7 @@ Aturan server:
 - `source=customer` ⇔ `attribution` ada.
 - Sort: `newest`/`oldest` (createTime), `views` (viewCount), `category`.
 - Upload bytes: `media:startUpload` → `POST https://mybusiness.googleapis.com/upload/v1/media/{resourceName}?uploadType=media` → `media.create` dengan `dataRef`.
-- `mediaId` dibaca dari tabel `Media`; path file divalidasi tetap di dalam `public/uploads/media/`.
+- `mediaId` dibaca dari tabel `Media`; path file divalidasi tetap di dalam `public/uploads/` (mencakup `media/` dan `media-creator/`).
 - `PATCH` menolak kategori COVER/PROFILE dan selalu mengirim `updateMask=locationAssociation.category`.
 - Semua route tetap `authenticateToken` + `adminOnly`; upload diberi rate limit (10/menit).
 
@@ -172,7 +172,7 @@ Aturan server:
 |---|---|
 | Input | Kategori allowlist; deskripsi ≤ 1000 karakter `[ASUMSI]`; `photoUrl` hanya http/https |
 | File | JPG/PNG/WebP, ≤ 2 MB (middleware existing); MIME + ekstensi dicek |
-| Path | `mediaId` harus ada di DB; resolved path wajib di bawah `public/uploads/media/` |
+| Path | `mediaId` harus ada di DB; resolved path wajib di bawah `public/uploads/` |
 | Otorisasi | Admin/super admin; tidak ada endpoint publik baru |
 | Kuota | Rate limit upload; hormati 429 Google + backoff client existing |
 | Atribusi | Wajib tampil untuk foto pelanggan beserta takedown URL (ketentuan Google) |
@@ -240,4 +240,7 @@ Aturan server:
   - Rate limit upload 10/menit dan batas file tetap 2 MB.
   - Validasi input memakai pengecekan manual (konsisten dengan controller GBP existing), bukan zod.
   - Helper `buildMediaQuery` dipakai bersama oleh service panel dan unit test (bukan logika ganda).
+- **Perbaikan pasca-rilis (2026-11-07):**
+  - Guard path dilonggarkan ke `public/uploads/` — sebelumnya hanya `public/uploads/media/` sehingga output Media Kreator (`media-creator/`) ditolak dengan "Path media tidak valid".
+  - Pratinjau upload diperkecil (thumbnail 112–128 px) + tombol hapus pilihan; gambar modal detail diperkecil (128 px, sejajar metadata) agar tidak mendominasi layar.
 - **Belum:** uji unggah/hapus/ubah kategori ke lokasi Google nyata, verifikasi tampilan di browser, deploy, dan `staff` masih tidak punya akses (admin-only).
