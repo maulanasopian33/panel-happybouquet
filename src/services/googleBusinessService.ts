@@ -1,6 +1,60 @@
-import { apiJson } from '@/lib/apiFetch'
+import { apiFetch, apiJson } from '@/lib/apiFetch'
+import { buildMediaQuery } from '@/lib/googleBusinessPhoto'
 
 const BASE = '/google-business'
+
+export interface GoogleMediaItem {
+  name: string
+  mediaFormat?: string
+  sourceUrl?: string
+  googleUrl?: string
+  thumbnailUrl?: string
+  createTime?: string
+  description?: string
+  dimensions?: { widthPixels?: number; heightPixels?: number }
+  insights?: { viewCount?: string | number }
+  attribution?: {
+    profileName?: string
+    profilePhotoUrl?: string
+    profileUrl?: string
+    takedownUrl?: string
+  }
+  locationAssociation?: { category?: string }
+}
+
+export interface MediaListParams {
+  page?: number
+  pageSize?: number
+  category?: string
+  source?: string
+  q?: string
+  sort?: string
+  refresh?: boolean
+}
+
+export interface MediaSummary {
+  total: number
+  owner: number
+  customer: number
+  totalViews: number
+  byCategory: Record<string, number>
+}
+
+export interface MediaListResult {
+  mediaItems: GoogleMediaItem[]
+  pagination: { page: number; pageSize: number; total: number; totalPages: number }
+  summary: MediaSummary
+  truncated: boolean
+  fetchedAt?: string
+}
+
+export interface PhotoUploadPayload {
+  file?: File
+  mediaId?: number
+  photoUrl?: string
+  category?: string
+  description?: string
+}
 
 async function handleResponse(res: Response) {
   if (!res.ok) {
@@ -61,13 +115,40 @@ export const googleBusinessService = {
     apiJson(`${BASE}/posts/${encodeURIComponent(postName)}`, { method: 'DELETE' }).then(handleResponse),
 
   // Media
-  listMedia: (locationV4Name: string) =>
-    apiJson(`${BASE}/locations/${encodeURIComponent(locationV4Name)}/media`).then(handleResponse),
-  uploadPhoto: (locationV4Name: string, photoUrl: string, category = 'ADDITIONAL') =>
-    apiJson(`${BASE}/locations/${encodeURIComponent(locationV4Name)}/media`, {
+  listMedia: (locationV4Name: string, params: MediaListParams = {}) => {
+    const qs = buildMediaQuery(
+      {
+        q: params.q || '',
+        category: params.category || '',
+        source: params.source || '',
+        sort: params.sort || 'newest',
+        pageSize: params.pageSize || 24,
+      },
+      params.page || 1,
+      Boolean(params.refresh)
+    )
+    return apiJson(`${BASE}/locations/${encodeURIComponent(locationV4Name)}/media?${qs}`)
+      .then(handleResponse) as Promise<MediaListResult>
+  },
+  getMedia: (mediaName: string) =>
+    apiJson(`${BASE}/media/${encodeURIComponent(mediaName)}`).then(handleResponse) as Promise<GoogleMediaItem>,
+  uploadPhoto: (locationV4Name: string, payload: PhotoUploadPayload) => {
+    const form = new FormData()
+    if (payload.file) form.append('file', payload.file)
+    if (payload.mediaId) form.append('mediaId', String(payload.mediaId))
+    if (payload.photoUrl) form.append('photoUrl', payload.photoUrl)
+    form.append('category', payload.category || 'ADDITIONAL')
+    if (payload.description?.trim()) form.append('description', payload.description.trim())
+    return apiFetch(`${BASE}/locations/${encodeURIComponent(locationV4Name)}/media`, {
       method: 'POST',
-      body: JSON.stringify({ photoUrl, category }),
-    }).then(handleResponse),
+      body: form,
+    }).then(handleResponse) as Promise<GoogleMediaItem>
+  },
+  updateMediaCategory: (mediaName: string, category: string) =>
+    apiJson(`${BASE}/media/${encodeURIComponent(mediaName)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ category }),
+    }).then(handleResponse) as Promise<GoogleMediaItem>,
   deleteMedia: (mediaName: string) =>
     apiJson(`${BASE}/media/${encodeURIComponent(mediaName)}`, { method: 'DELETE' }).then(handleResponse),
 

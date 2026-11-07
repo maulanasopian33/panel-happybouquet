@@ -1,3 +1,16 @@
+LATEST UPDATES - 07 November 2026
+=================================
+
+18. FOTO TOKO (GOOGLE BUSINESS) — UPLOAD 3 SUMBER + PAGING/FILTER GALERI:
+    - Panel `/google-business/photos` ditulis ulang: unggah dari Media Library, file perangkat, atau URL publik; kategori resmi lengkap (tanpa LOGO deprecated), deskripsi (kecuali COVER), pratinjau + validasi (JPG/PNG/WebP, maks 2 MB, sisi terpendek 250 px, min 10 KB, peringatan rasio 4:3), konfirmasi ganti COVER/PROFILE.
+    - Galeri per lokasi: ringkasan 4 kartu, pencarian, filter kategori + sumber (pemilik/pelanggan), sort (terbaru/terlama/tayangan/kategori), ukuran halaman 12/24/48, paging bernomor, muat ulang paksa (bypass cache).
+    - Modal detail: dimensi, tayangan, tanggal, status sumber, atribusi pelanggan + tautan laporan; aksi ubah kategori (kecuali COVER/PROFILE), hapus, buka di Google, tautan Google Maps.
+    - API (repo `api`): `GET media` kini mendukung paging/filter/sort/ringkasan dari data lengkap (cache 10 menit, maks 2.500 item); `POST media` multipart dengan `file`/`mediaId`/`photoUrl` (bytes via startUpload + upload + create dataRef); `GET /media/:name` detail; `PATCH /media/:name` kategori. Rate limit upload 10/menit; guard path Media Library; tanpa migrasi/dependensi baru.
+    - Berkas panel: `src/views/google-business/GoogleBusinessPhotosView.vue`, `src/services/googleBusinessService.ts`, `src/lib/googleBusinessPhoto.ts`, `tests/googleBusinessPhoto.spec.ts`.
+    - Verifikasi: `panel` 30/30 test lulus + `npm run build` lulus; `api` `tests/googleBusinessMedia.test.js` 12/12 lulus. Uji ke lokasi Google nyata belum dilakukan.
+
+Timestamp: 2026-11-07 10:15:00
+
 LATEST UPDATES - 06 November 2026
 =================================
 

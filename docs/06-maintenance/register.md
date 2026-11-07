@@ -3,6 +3,7 @@
 | ID | Jenis | Ringkasan | Status | Tanggal | Dokumen terdampak |
 |---|---|---|---|---|---|
 | CR-0001 | Fitur baru | Media Kreator: template watermark + project + generate PNG multi-rasio | Selesai (F0–F4; F5 deploy menyusul) | 2026-11-06 | brief, prd-developer, prd-ai-agent, prd-design, architecture, database-schema, api-spec, security, roadmap, test-plan, deployment |
+| CR-0002 | Fitur baru | Foto Toko: upload 3 sumber (Media Library/file/URL) + paging & filter galeri + detail/edit kategori | Selesai dev (uji Google nyata belum) | 2026-11-07 | `01-product/prd-google-business-photos.md`, STATE |
 
 ## CR-0001 — Media Kreator
 - **Masalah:** pembuatan materi promosi produk masih manual di aplikasi eksternal, watermark tidak konsisten, hasil tidak terdokumentasi.
@@ -16,3 +17,12 @@
   - Hapus output menghapus baris output lebih dulu, lalu file + baris `Media`.
   - Test API memakai kanvas 240 px karena Jimp sangat lambat di sandbox Jest; render produksi 300 px terukur ±215 ms.
 - **Verifikasi:** `api` 11/11 test lulus; `panel` 18/18 test lulus + build lulus; smoke API nyata lulus (upload → template → project → generate → hapus).
+
+## CR-0002 — Foto Toko (Google Business)
+- **Masalah:** upload hanya via URL publik; galeri memuat semua media tiap lokasi tanpa paging/filter; metadata & insight foto tidak dimanfaatkan.
+- **Perubahan:** unggah dari Media Library/file/URL (bytes via `startUpload`+upload+`create`), kategori resmi lengkap + deskripsi, galeri per lokasi dengan paging/filter/sort/ringkasan, modal detail (insight, dimensi, atribusi), edit kategori (PATCH), refresh cache.
+- **Dampak:** `api` — perluasan service/controller/route media (tanpa migrasi DB); `panel` — tulis ulang `GoogleBusinessPhotosView` + service/helper. Tanpa dependensi baru.
+- **Tidak berubah:** skema DB, halaman Google Business lain, Media Library, storefront.
+- **Spesifikasi & task:** `docs/01-product/prd-google-business-photos.md` (FR/AC, kontrak API, TASK-16..26).
+- **Verifikasi (2026-11-07):** `api` test media 12/12 + `node --check`; `panel` 30/30 test + `npm run build` lulus.
+- **Status:** selesai di dev; belum diuji ke lokasi Google nyata dan belum deploy.
