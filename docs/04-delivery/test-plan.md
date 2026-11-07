@@ -2,8 +2,8 @@
 
 | Field | Isi |
 |---|---|
-| Versi | 1.0 |
-| Tanggal | 2026-11-06 |
+| Versi | 1.1 |
+| Tanggal | 2026-11-07 |
 | Sumber | prd-developer v1.0 |
 | Tingkat default | L2 (test file terdampak) + L3 sebelum rilis |
 
@@ -22,13 +22,18 @@ File: `tests/mediaCreator.test.js`
 | Hapus project → output, Media, dan file hilang; sumber tetap | AC-05.1 |
 | DELETE output project lain → 404 | Keamanan IDOR |
 
-File: `tests/mediaCreatorRender.test.js` (fungsi murni `computePosition`)
+File: `tests/mediaCreatorRender.test.js` (unit, tanpa DB)
 | Kasus | Harapan |
 |---|---|
-| bottom-right margin 32, kanvas 1080, logo 194 | x=854, y=854 |
-| custom 50/90 | posisi proporsional terhadap ruang sisa |
-| logo lebih besar dari kanvas | clamp 0 (tidak negatif) |
 | 9 preset lengkap | koordinat sesuai tabel |
+| preset tak dikenal | jatuh ke bottom-right |
+| custom 50/90 | posisi proporsional terhadap ruang sisa |
+| custom di luar 0–100 | dijepit ke tepi kanvas |
+| logo lebih besar dari kanvas | clamp 0 (tidak negatif) |
+| `resolveUploadPath` | tolak path di luar `public/uploads` |
+| `withTimeout` | selesai tepat waktu / lempar 504 |
+| `renderImage` | PNG sesuai rasio template |
+| `renderImage` logo hilang | sukses + warning tanpa logo |
 
 ### Panel (`panel`, Vitest)
 File: `tests/useMediaCreator.spec.ts` (mock `global.fetch`, pola `tests/useProduct.spec.ts`)

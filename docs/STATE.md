@@ -1,20 +1,19 @@
 # PanelHappyBouquet — STATE
 
-Diperbarui: 2026-11-06 | Tahap: **Media Kreator F0–F4 selesai di dev; F5 (deploy & uji server) belum** | Versi dokumen: 1.1
+Diperbarui: 2026-11-07 | Tahap: **Media Kreator F0–F4 selesai di dev + unit test render; F5 (deploy & uji server) belum** | Versi dokumen: 1.2
 
 > Bukan log. Timpa tiap sesi; riwayat ada di register, changelog, dan git.
 
 ## Langkah berikutnya (maks. 5)
-1. Commit perubahan repo `api` (jimp, model, migrasi, service, controller, route, test) lalu `panel` (types, service, composable, view, route, sidebar, test, docs).
-2. Deploy API ke server: jalankan 3 migrasi `db:migrate`, uji `npm install`/render `jimp` di Passenger (gerbang utama shared hosting).
-3. Deploy panel (`npm run build` → `dist/`) dan uji 1 template + 1 project nyata dari panel produksi.
-4. Tentukan kuota disk/retensi output (`[ISI]`) dan apakah `staff` boleh generate.
-5. Aktifkan fitur ke admin lain setelah render produksi terbukti stabil.
+1. Deploy API ke server: jalankan 3 migrasi `db:migrate`, uji `npm install`/render `jimp` di Passenger (gerbang utama shared hosting).
+2. Deploy panel (`npm run build` → `dist/`) dan uji 1 template + 1 project nyata dari panel produksi.
+3. Tentukan kuota disk/retensi output (`[ISI]`) dan apakah `staff` boleh generate.
+4. Aktifkan fitur ke admin lain setelah render produksi terbukti stabil.
 
 ## Posisi sekarang
 - **F0–F4 selesai**: 3 model + 3 migrasi (sudah dijalankan di DB dev), `jimp@0.22.12`, service template/project/render, controller zod, route `/api/media-creator`, rate limit generate 30/menit, lock per project (409).
 - **Panel selesai**: halaman daftar template, form template + preview, daftar project, workspace (foto, unggah, pilih template, generate berurutan, status per template, hasil, preview/unduh/hapus), route admin, sidebar Katalog → Media.
-- **Verifikasi dev**: `api` test `tests/mediaCreator.test.js` 11/11 lulus (±45 s, `--runInBand`); `panel` `npm test` 18/18 lulus dan `npm run build` lulus; smoke API nyata (login → upload → template → project → generate) 215 ms untuk 300×300, cleanup bersih.
+- **Verifikasi dev**: `api` test `tests/mediaCreator.test.js` 11/11 lulus (±86 s, `--runInBand`) dan unit test render `tests/mediaCreatorRender.test.js` 22/22 lulus (±20 s: 9 posisi, custom clamp, path guard, timeout 504, dimensi PNG, logo hilang); `panel` `npm test` 18/18 lulus dan `npm run build` lulus; smoke API nyata (login → upload → template → project → generate) 215 ms untuk 300×300, cleanup bersih.
 - **Dokumen diselaraskan dengan implementasi**: `source_media_id` nullable (SET NULL), kolom `template_ids` JSON, ganti foto sumber menghapus output lama (BR-11), path migrasi `migrations/`, jumlah endpoint 12 + 6 route panel.
 
 ## Keputusan
