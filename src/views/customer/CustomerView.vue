@@ -20,7 +20,7 @@ const filteredCustomers = computed(() => {
   return customers.value.filter((c) => 
     c.name.toLowerCase().includes(query) ||
     c.email.toLowerCase().includes(query) ||
-    c.phone.includes(query)
+    (c.phone || '').includes(query)
   );
 });
 
@@ -189,7 +189,7 @@ const formatDate = (dateString: string) => {
               <td class="px-4 py-3 whitespace-nowrap">
                 <span class="badge" :class="customer.status === 'active' ? 'badge-success' : 'badge-neutral'">
                   <span class="w-1.5 h-1.5 rounded-full mr-1.5 self-center" :class="customer.status === 'active' ? 'bg-emerald-500' : 'bg-slate-500'"></span>
-                  {{ customer.status.charAt(0).toUpperCase() + customer.status.slice(1) }}
+                  {{ customer.status ? customer.status.charAt(0).toUpperCase() + customer.status.slice(1) : '—' }}
                 </span>
               </td>
               <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-500 dark:text-slate-400">

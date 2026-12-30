@@ -1,6 +1,15 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+33. PERBAIKAN DATA PELANGGAN TANPA STATUS
+    - Daftar pelanggan tidak lagi memanggil charAt pada status yang tidak dikirim API; kolom menampilkan tanda netral dan pencarian aman terhadap telepon kosong.
+    - Verifikasi: CustomerView 1 test lulus dan build TypeScript panel lulus.
+
+Timestamp: 2026-12-31 06:07:00 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 32. INVOICE DAN TRACKING ORDER PUBLIK/MANUAL
     - Daftar invoice menyediakan PDF tersimpan untuk order reguler dan online dengan status belum lunas, DP/sebagian, lunas, atau refund.
     - Detail order menampilkan tahap pengerjaan dan aksi berikut yang tersedia; detail order online memiliki akses invoice.

@@ -4,7 +4,7 @@ export interface Customer {
   email: string;
   phone: string;
   address: string;
-  status: 'active' | 'inactive';
+  status?: 'active' | 'inactive';
   createdAt: string;
 }
 
