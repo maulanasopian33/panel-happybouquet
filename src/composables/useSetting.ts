@@ -23,6 +23,7 @@ export interface StoreSettings {
   seo_robots_directive?: string;
   seo_llms_summary?: string;
   // Dynamic Content & CMS Settings (CR-0007)
+  delivery_rules?: string;
   shipping_options?: string;
   payment_methods_config?: string;
   store_bank_accounts?: string;
@@ -47,7 +48,7 @@ export function useSetting() {
     loading.value = true;
     error.value = null;
     try {
-      const response = await apiJson('/settings');
+      const response = await apiJson('/settings/admin');
       const data = await response.json();
       if (data.status) {
         settings.value = data.data || {};

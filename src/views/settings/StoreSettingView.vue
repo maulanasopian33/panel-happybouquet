@@ -43,55 +43,26 @@ const bankList = ref<any[]>([]);
 const testimonialsList = ref<any[]>([]);
 const trustStatsList = ref<any[]>([]);
 const faqsList = ref<any[]>([]);
-const brandStoryForm = ref<any>({
-    title: 'Lebih dari Sekadar Buket Bunga.',
-    subtitle: 'Seni di Balik Setiap Kelopak',
-    story_p1: 'Didirikan pada tahun 2020 di jantung kota Jakarta, HappyBouquet lahir dari keinginan untuk mengubah cara kita merayakan momen penting.',
-    story_p2: 'Kami bekerja sama langsung dengan kebun bunga lokal dan internasional terbaik untuk memastikan hanya bunga peraih penghargaan yang sampai di depan pintu Anda.',
-    years_experience: '4+'
-});
-
+const brandStoryForm = ref<any>({})
+const methods = ref<any[]>([])
+const slots = ['Pagi (09.00–12.00)', 'Siang (13.00–16.00)', 'Sore (17.00–20.00)']
+const rules = ref({ capacity:[0,0,0], disabled:[] as string[], cutoff:'' })
+const holidays = ref('')
+function addMethod() {
+  methods.value.push({id:crypto.randomUUID(), name:'', rate:1, is_active:true})
+}
 onMounted(async () => {
     await fetchSettings();
-    form.value = {
-        ...settings.value,
-        seo_meta_title: settings.value.seo_meta_title || 'HappyBouquet — Toko Buket Bunga Mewah & Rangkaian Segar Jakarta',
-        seo_meta_description: settings.value.seo_meta_description || 'Toko bunga artisan Jakarta. Spesialis buket mawar Ekuador, bloom box velvet, buket wisuda & pesanan custom.',
-        seo_canonical_url: settings.value.seo_canonical_url || 'https://happybouquet.web.id',
-        seo_og_image: settings.value.seo_og_image || 'https://happybouquet.web.id/default.png',
-        seo_robots_directive: settings.value.seo_robots_directive || 'index, follow',
-    };
-
-    // Inisialisasi list dinamis dari settings DB
-    shippingList.value = safeParse(settings.value.shipping_options, [
-        { id: 1, name: 'Pengiriman Standar', description: 'Estimasi tiba dalam 3-5 hari kerja.', cost: 15000, is_active: true, eta: '3-5 hari' },
-        { id: 2, name: 'Pengiriman Express', description: 'Priority shipping, tiba dalam 1-2 hari.', cost: 30000, is_active: true, eta: '1-2 hari' }
-    ]);
-
-    bankList.value = safeParse(settings.value.store_bank_accounts, [
-        { bank_name: 'BCA', account_number: '8831234567', account_holder: 'PT Happy Bouquet Indonesia', is_active: true },
-        { bank_name: 'Mandiri', account_number: '1370012345678', account_holder: 'PT Happy Bouquet Indonesia', is_active: true },
-        { bank_name: 'QRIS', account_number: 'QRIS All Payment', account_holder: 'HappyBouquet Atelier', is_active: true }
-    ]);
-
-    testimonialsList.value = safeParse(settings.value.home_testimonials, [
-        { text: 'Buket mawarnya luar biasa segar dan harum tahan sampai 6 hari di vas! Kartu wax seal-nya premium banget.', name: 'Raka Aditya', location: 'Kebayoran Baru, Jakarta Selatan', tag: 'Anniversary' },
-        { text: 'Pesan jam 10 pagi minta dikirim jam 13.00 ke Balairung UI, beneran sampai tepat waktu dengan bunga mekar sempurna.', name: 'Siti Nurhaliza', location: 'Depok, Jawa Barat', tag: 'Wisuda' },
-        { text: 'Florist-nya ramah diajak konsultasi via WhatsApp. Warnanya disesuaikan sama dress wisuda pacar saya.', name: 'Dedi Setiawan', location: 'Bandung Wetan, Bandung', tag: 'Gift Box' }
-    ]);
-
-    trustStatsList.value = safeParse(settings.value.home_trust_stats, [
-        { value: '500+', label: 'Pelanggan Puas', icon: 'ph:flowers-bold' },
-        { value: '4.9★', label: 'Rating Rata-rata', icon: 'ph:star-fill' },
-        { value: '2h', label: 'Estimasi Kirim', icon: 'ph:clock-fill' }
-    ]);
-
-    faqsList.value = safeParse(settings.value.store_faqs, [
-        { q: 'Bagaimana cara merawat bunga agar tetap segar?', a: 'Potong batang miring 45 derajat setiap 2 hari, gunakan air bersih sejuk, dan hindari sinar matahari langsung atau hembusan AC secara konstan.' },
-        { q: 'Apakah bisa meminta waktu pengiriman spesifik?', a: 'Bisa. Sampaikan slot waktu yang diinginkan saat pemesanan, atau hubungi Concierge WhatsApp kami.' },
-        { q: 'Bagaimana prosedur klaim garansi jika bunga layu saat diterima?', a: 'Kirimkan foto buket saat pertama tiba melalui WhatsApp dalam 3 jam setelah paket diterima. Tim kami akan mengganti buket tanpa biaya.' }
-    ]);
-
+    form.value = { ...settings.value };
+    const delivery = safeParse<any>(settings.value.delivery_rules, {})
+    Object.assign(rules.value, delivery)
+    holidays.value = (delivery.holidays || []).join(', ')
+    methods.value = safeParse<any[]>(settings.value.payment_methods_config, [{id:'full_payment',name:'Pembayaran penuh',rate:1,is_active:true}])
+    shippingList.value = safeParse(settings.value.shipping_options, [])
+    bankList.value = safeParse(settings.value.store_bank_accounts, [])
+    testimonialsList.value = safeParse(settings.value.home_testimonials, [])
+    trustStatsList.value = safeParse(settings.value.home_trust_stats, [])
+    faqsList.value = safeParse(settings.value.store_faqs, [])
     brandStoryForm.value = safeParse(settings.value.about_brand_story, brandStoryForm.value);
 });
 
@@ -104,7 +75,7 @@ const removeShipping = (index: number) => {
 };
 
 const addBank = () => {
-    bankList.value.push({ bank_name: 'BCA', account_number: '', account_holder: 'PT Happy Bouquet Indonesia', is_active: true });
+    bankList.value.push({ bank_name: 'BCA', account_number: '', account_holder: '', is_active: true });
 };
 const removeBank = (index: number) => {
     bankList.value.splice(index, 1);
@@ -129,7 +100,7 @@ const storeFields: { key: keyof StoreSettings; label: string; placeholder: strin
     { key: 'brand_name', label: 'Nama Toko / Brand', placeholder: 'HappyBouquet' },
     { key: 'whatsapp_number', label: 'Nomor WhatsApp Pemesanan', placeholder: '6281234567890', hint: 'Format internasional tanpa tanda +, contoh: 6281234567890' },
     { key: 'email', label: 'Email Resmi', placeholder: 'hello@happybouquet.id' },
-    { key: 'address', label: 'Alamat Atelier / Toko Fisik', placeholder: 'Jl. Senopati No. 42, Kebayoran Baru, Jakarta Selatan', textarea: true },
+    { key: 'address', label: 'Alamat Atelier / Toko Fisik', placeholder: 'Alamat lengkap toko', textarea: true },
     { key: 'hours', label: 'Jam Operasional Toko', placeholder: 'Buka Setiap Hari: 08:00 - 21:00 WIB' },
     { key: 'instagram_url', label: 'Tautan Akun Instagram', placeholder: 'https://instagram.com/happybouquet.id' },
     { key: 'tiktok_url', label: 'Tautan Akun TikTok', placeholder: 'https://tiktok.com/@happybouquet.id' },
@@ -138,8 +109,8 @@ const storeFields: { key: keyof StoreSettings; label: string; placeholder: strin
 ];
 
 // SERP Preview
-const previewTitle = computed(() => form.value.seo_meta_title || 'HappyBouquet — Toko Buket Bunga Mewah & Rangkaian Segar Jakarta');
-const previewDesc = computed(() => form.value.seo_meta_description || 'Toko bunga artisan Jakarta. Spesialis buket mawar Ekuador, bloom box velvet, buket wisuda & pesanan custom.');
+const previewTitle = computed(() => form.value.seo_meta_title || 'HappyBouquet');
+const previewDesc = computed(() => form.value.seo_meta_description || 'Tambahkan deskripsi toko');
 const previewUrl = computed(() => form.value.seo_canonical_url || 'https://happybouquet.web.id');
 const previewImg = computed(() => form.value.seo_og_image || 'https://happybouquet.web.id/default.png');
 const titleCharCount = computed(() => (form.value.seo_meta_title || '').length);
@@ -148,15 +119,21 @@ const descCharCount = computed(() => (form.value.seo_meta_description || '').len
 const handleSave = async () => {
     saved.value = false;
     try {
-        const payload: Partial<StoreSettings> = {
-            ...form.value,
-            shipping_options: JSON.stringify(shippingList.value),
+        const editable = Object.entries(form.value).filter(([key]) => activeTab.value === 'seo'
+          ? key.startsWith('seo_') : storeFields.some(f=>f.key===key))
+        const payload: Partial<StoreSettings> = activeTab.value === 'shipping' ? {
+            shipping_options: JSON.stringify(shippingList.value.map(s => ({ ...s, cost:s.pickup ? 0 : s.cost }))),
+            delivery_rules: JSON.stringify({ ...rules.value, cutoff:rules.value.cutoff || undefined,
+                holidays: holidays.value.split(',').map(d => d.trim()).filter(Boolean) }),
+            payment_methods_config: JSON.stringify(methods.value),
             store_bank_accounts: JSON.stringify(bankList.value),
+        } : activeTab.value === 'home' ? {
             home_testimonials: JSON.stringify(testimonialsList.value),
             home_trust_stats: JSON.stringify(trustStatsList.value),
+        } : activeTab.value === 'cms' ? {
             store_faqs: JSON.stringify(faqsList.value),
             about_brand_story: JSON.stringify(brandStoryForm.value),
-        };
+        } : Object.fromEntries(editable)
         await saveSettings(payload);
         saved.value = true;
         setTimeout(() => {
@@ -183,7 +160,7 @@ const handleSave = async () => {
             <div class="flex items-center gap-3">
                 <button
                     @click="handleSave"
-                    :disabled="saving"
+                    :disabled="saving || loading"
                     class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm shadow-rose-200 transition-all disabled:opacity-50"
                 >
                     <Save class="w-4 h-4" />
@@ -288,6 +265,26 @@ const handleSave = async () => {
 
             <!-- ==================== TAB 2: PENGIRIMAN & PEMBAYARAN ==================== -->
             <div v-if="activeTab === 'shipping'" class="space-y-6">
+                <section class="bg-white rounded-2xl p-6 space-y-4">
+                    <h2 class="text-lg font-bold">Jadwal pengiriman (WIB)</h2>
+                    <label class="block">Batas pemesanan harian <input type="time" v-model="rules.cutoff" class="border rounded-lg p-2" /></label>
+                    <label class="block">Tanggal libur (pisahkan dengan koma)
+                        <input v-model="holidays" placeholder="2027-01-01, 2027-01-02" class="w-full border rounded-lg p-2" />
+                    </label>
+                    <p>Kuota per hari dan slot. Isi 0 untuk tanpa batas.</p>
+                    <div v-for="(slot,i) in slots" :key="slot" class="flex flex-wrap gap-4 items-center">
+                      <label>{{ slot }} <input type="number" min="0" max="9999" class="w-24 p-2 border rounded-lg" v-model.number="rules.capacity[i]" /></label>
+                      <label><input type="checkbox" v-model="rules.disabled" :value="slot" /> Tutup</label>
+                    </div>
+                    <h2 class="text-lg font-bold">Metode pembayaran</h2>
+                    <div v-for="(method,i) in methods" :key="method.id" class="flex flex-wrap gap-3 items-center">
+                        <label>Nama <input class="border p-2 rounded-lg" v-model="method.name" /></label>
+                        <label>Bagian awal (1 = 100%) <input type="number" min="0.0001" max="1" step="0.0001" class="border p-2 rounded-lg" v-model.number="method.rate" /></label>
+                        <label><input type="checkbox" v-model="method.is_active" /> Aktif</label>
+                        <button @click="methods.splice(i,1)">Hapus</button>
+                    </div>
+                    <button class="text-rose-700 font-bold" @click="addMethod">+ Tambah metode</button>
+                </section>
                 <!-- Opsi Pengiriman Checkout -->
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-6">
                     <div class="flex items-center justify-between border-b border-gray-100 pb-4">
@@ -314,6 +311,8 @@ const handleSave = async () => {
                             class="p-4 rounded-xl border border-gray-200/80 bg-gray-50/50 space-y-3"
                         >
                             <div class="flex items-center justify-between">
+                                <label><input type="checkbox" v-model="ship.is_active" /> Aktif</label>
+                                <label><input type="checkbox" v-model="ship.pickup" /> Ambil di toko (gratis)</label>
                                 <span class="text-xs font-bold text-rose-600 uppercase tracking-wider">Opsi #{{ idx + 1 }}</span>
                                 <button
                                     @click="removeShipping(idx)"
@@ -336,7 +335,7 @@ const handleSave = async () => {
                                 <div>
                                     <label class="block text-xs font-bold text-gray-600 mb-1">Biaya Ongkir (Rp)</label>
                                     <input
-                                        v-model.number="ship.cost"
+                                        v-model.number="ship.cost" :disabled="ship.pickup" min="0"
                                         type="number"
                                         placeholder="15000"
                                         class="w-full px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs outline-none focus:border-rose-500"
@@ -353,6 +352,7 @@ const handleSave = async () => {
                                 </div>
                             </div>
                             <div>
+                                <label class="block mb-3">Zona layanan <input class="border rounded-lg p-2" v-model="ship.zone" /></label>
                                 <label class="block text-xs font-bold text-gray-600 mb-1">Deskripsi Tambahan</label>
                                 <input
                                     v-model="ship.description"
@@ -513,7 +513,7 @@ const handleSave = async () => {
                                     <input
                                         v-model="t.location"
                                         type="text"
-                                        placeholder="Jakarta Selatan"
+                                        placeholder="Kota"
                                         class="w-full px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs outline-none focus:border-rose-500"
                                     />
                                 </div>
@@ -672,7 +672,7 @@ const handleSave = async () => {
                             <input
                                 v-model="form.seo_meta_title"
                                 type="text"
-                                placeholder="HappyBouquet — Toko Buket Bunga Mewah Jakarta"
+                                placeholder="HappyBouquet — Toko Buket Bunga Mewah"
                                 class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm outline-none transition-all"
                             />
                         </div>
@@ -687,7 +687,7 @@ const handleSave = async () => {
                             <textarea
                                 v-model="form.seo_meta_description"
                                 rows="3"
-                                placeholder="Deskripsi toko bunga artisan Jakarta..."
+                                placeholder="Deskripsi toko bunga artisan..."
                                 class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 text-sm outline-none transition-all resize-none"
                             ></textarea>
                         </div>
