@@ -7,3 +7,4 @@
 - [ ] Halaman & modul Reseller (Register, Order, Client CRM, Settings) belum terimplementasi di frontend `PanelHappyBouquet` (baru ada di backend API).
 - [ ] Storefront Nuxt `happybouquet` belum terintegrasi dengan tracking script `/collect`, sehingga analytics admin masih mengandalkan mock data.
 - [ ] Sync worker `syncAnalyticsToDB` di backend masih berupa placeholder TODO dan belum menyimpan logs ke database SQL secara permanen.
+- [ ] Invoice PDF order online dan histori perubahan status order belum didukung API. Panel hanya menyediakan invoice untuk order reguler yang sudah lunas dan menampilkan status/tanggal pembaruan tanpa membuat timeline palsu.

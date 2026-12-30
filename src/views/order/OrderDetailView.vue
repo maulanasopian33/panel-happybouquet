@@ -1,77 +1,56 @@
 <template>
-  <div class="space-y-6 animate-fade-in pb-20">
-    <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-4">
-        <button @click="router.back()" class="p-2 hover:bg-gray-100 rounded-full transition-colors print:hidden">
-          <ArrowLeft class="w-5 h-5 text-gray-500" />
+  <main class="space-y-6 pb-20">
+    <header class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+      <div class="flex items-start gap-3">
+        <button type="button" aria-label="Kembali" @click="router.back()" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100">
+          <ArrowLeft class="h-5 w-5" aria-hidden="true" />
         </button>
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900 print:hidden">Order Details</h1>
-          <p v-if="order" class="text-sm text-gray-500 mt-1 print:hidden">{{ order.order_code }}</p>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-[#85600e]">Penjualan / Pesanan</p>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-950">Rincian pesanan</h1>
+          <p v-if="order" class="mt-1 text-sm text-slate-600">{{ order.order_code }}</p>
         </div>
       </div>
-      <div v-if="order" class="flex items-center space-x-3 print:hidden">
-         <button @click="printInvoice" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-bold shadow-md hover:bg-slate-800 transition-colors flex items-center">
-            <Printer class="w-4 h-4 mr-2" /> Print Invoice
-         </button>
-         <select v-model="order.status" @change="handleUpdateStatus($event)" :disabled="actionLoading" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider outline-none cursor-pointer" :class="statusColors[order.status] || 'bg-gray-100 text-gray-600'">
-            <option value="pending">PENDING</option>
-            <option value="confirmed">CONFIRMED</option>
-            <option value="in_production">IN PRODUCTION</option>
-            <option value="completed">COMPLETED</option>
-            <option value="cancelled">CANCELLED</option>
-         </select>
-         <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider" :class="order.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'">
-            {{ order.payment_status }}
-         </span>
+      <div v-if="order" class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <button
+          v-if="order.payment_status === 'paid' && !order.is_public"
+          type="button"
+          @click="downloadInvoice"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+        >
+          <FileText class="h-4 w-4" aria-hidden="true" />
+          Unduh invoice PDF
+        </button>
+        <p v-else-if="order.is_public" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+          Invoice untuk pesanan online belum tersedia.
+        </p>
+        <p v-else class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Invoice tersedia setelah pembayaran dikonfirmasi.
+        </p>
+        <span class="inline-flex min-h-10 items-center self-start rounded-full border px-3 text-xs font-semibold" :class="statusColors[order.status] || 'border-slate-200 bg-slate-50 text-slate-700'">
+          {{ statusLabel(order.status) }}
+        </span>
+        <span class="inline-flex min-h-10 items-center self-start rounded-full px-3 text-xs font-semibold" :class="order.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-800' : order.payment_status === 'partial' ? 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-700'">
+          {{ paymentLabel(order.payment_status) }}
+        </span>
+        <select
+          v-model="statusChoice"
+          aria-label="Ubah tahap pengerjaan pesanan"
+          @change="handleUpdateStatus"
+          :disabled="actionLoading || order.status === 'cancelled'"
+          class="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-[#85600e] focus:outline-none focus:ring-2 focus:ring-amber-100"
+        >
+          <option value="" disabled>Ubah tahap pengerjaan</option>
+          <option value="in_production">Dalam pengerjaan</option>
+          <option value="completed">Selesai</option>
+          <option v-if="order.payment_status !== 'paid'" value="cancelled">Batalkan pesanan</option>
+        </select>
       </div>
-    </div>
-
-    <!-- Printable Thermal Invoice (Hidden on screen) -->
-    <div v-if="order" class="hidden print:block w-full max-w-xs mx-auto text-black font-mono text-xs">
-       <div class="text-center mb-4 border-b border-black pb-2">
-          <h2 class="text-lg font-bold">Happy Bouquet</h2>
-          <p>Jl. Bunga Melati No. 12</p>
-          <p>0812-3456-7890</p>
-       </div>
-       <div class="mb-4 space-y-1 border-b border-black pb-2">
-          <p>Order ID: {{ order.order_code }}</p>
-          <p>Date: {{ new Date(order.createdAt).toLocaleDateString() }}</p>
-          <p>Customer: {{ order.customer?.name || 'Walk-in' }}</p>
-          <p>Status: {{ order.payment_status.toUpperCase() }}</p>
-       </div>
-       <table class="w-full mb-4">
-          <thead>
-             <tr class="border-b border-black text-left">
-                <th class="py-1">Item</th>
-                <th class="py-1 text-right">Qty</th>
-                <th class="py-1 text-right">Price</th>
-             </tr>
-          </thead>
-          <tbody>
-             <tr>
-                <td class="py-2">{{ order.product?.name || 'Custom Bouquet' }}</td>
-                <td class="py-2 text-right">{{ order.quantity }}</td>
-                 <td class="py-2 text-right">{{ Number(order.total_price || 0).toLocaleString() }}</td>
-             </tr>
-          </tbody>
-       </table>
-       <div class="border-t border-black pt-2 mb-4">
-          <div class="flex justify-between font-bold text-sm">
-             <span>TOTAL</span>
-              <span>Rp {{ Number(order.total_price || 0).toLocaleString() }}</span>
-          </div>
-       </div>
-       <div class="text-center font-bold">
-          <p>Thank you for choosing us!</p>
-          <p class="text-[10px] lowercase mt-1 text-gray-600">happybouquet.id</p>
-       </div>
-    </div>
+    </header>
 
     <div v-if="loading && !order" class="flex flex-col items-center justify-center py-20 print:hidden">
       <Loader2 class="w-10 h-10 text-rose-500 animate-spin mb-4" />
-      <p class="text-gray-500">Fetching order data...</p>
+      <p class="text-gray-500">Memuat rincian pesanan...</p>
     </div>
 
     <div v-else-if="order" class="grid grid-cols-1 lg:grid-cols-3 gap-8 print:hidden">
@@ -80,7 +59,7 @@
         <!-- Order Summary Card -->
         <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
            <h3 class="font-bold text-gray-900 mb-6 flex items-center">
-             <ShoppingBag class="w-5 h-5 mr-2 text-rose-500" /> Item Summary
+             <ShoppingBag class="w-5 h-5 mr-2 text-rose-500" /> Produk yang dipesan
            </h3>
            <div class="flex items-start space-x-4">
               <div class="w-24 h-24 bg-gray-100 rounded-xl flex items-center justify-center overflow-hidden">
@@ -88,49 +67,59 @@
               </div>
               <div class="flex-1">
                 <div class="flex justify-between">
-                   <h4 class="text-lg font-bold text-gray-900">Product #{{ order.product_id }}</h4>
+                   <h4 class="text-lg font-bold text-gray-900">{{ productSummary(order) }}</h4>
                     <p class="font-bold text-gray-900">Rp {{ Number(order.total_price || 0).toLocaleString() }}</p>
                 </div>
-                <p class="text-gray-500 text-sm mt-1">Quantity: {{ order.quantity }} units</p>
+                <p v-if="!order.is_public" class="text-gray-500 text-sm mt-1">Jumlah: {{ order.quantity }} item</p>
                 <div class="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Customer Notes</p>
-                   <p class="text-sm text-gray-700 italic">{{ order.notes || 'No notes provided' }}</p>
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Catatan pelanggan</p>
+                   <p class="text-sm text-gray-700 italic">{{ order.notes || 'Tidak ada catatan.' }}</p>
+                </div>
+                <div v-if="order.is_public" class="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+                  <p v-if="order.recipient?.name"><span class="text-slate-500">Penerima:</span> <span class="font-medium text-slate-900">{{ order.recipient.name }}</span></p>
+                  <p v-if="order.recipient?.phone"><span class="text-slate-500">Telepon penerima:</span> <span class="font-medium text-slate-900">{{ order.recipient.phone }}</span></p>
+                  <p v-if="order.delivery_address"><span class="text-slate-500">Alamat kirim:</span> <span class="font-medium text-slate-900">{{ order.delivery_address }}</span></p>
+                  <p v-if="order.delivery_date"><span class="text-slate-500">Jadwal kirim:</span> <span class="font-medium text-slate-900">{{ formatOrderDate(order.delivery_date) }}<span v-if="order.delivery_slot"> · {{ order.delivery_slot }}</span></span></p>
+                  <div v-if="order.payment_status === 'partial'" class="flex justify-between gap-3 border-t border-slate-200 pt-2">
+                    <span class="text-slate-500">Sudah dibayar / sisa</span>
+                    <span class="text-right font-semibold text-slate-900">{{ formatMoney(order.paid_amount) }} / {{ formatMoney(order.remaining_amount) }}</span>
+                  </div>
                 </div>
               </div>
            </div>
         </div>
 
         <!-- Financial Breakdown (Dynamic Profit) -->
-        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm overflow-hidden relative">
+        <div v-if="!order.is_public" class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm overflow-hidden relative">
            <div v-if="order.payment_status !== 'paid'" class="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex flex-col items-center justify-center p-6 text-center">
               <Lock class="w-10 h-10 text-gray-400 mb-2" />
-              <h4 class="font-bold text-gray-900">Profit Breakdown Locked</h4>
-              <p class="text-sm text-gray-500 max-w-xs mt-1">Financial calculations are snapshot and calculated after payment is confirmed.</p>
+              <h4 class="font-bold text-gray-900">Rincian laba belum tersedia</h4>
+              <p class="text-sm text-gray-500 max-w-xs mt-1">Perhitungan biaya dan laba disimpan setelah pembayaran dikonfirmasi.</p>
            </div>
            
            <h3 class="font-bold text-gray-900 mb-6 flex items-center justify-between">
              <div class="flex items-center">
-               <TrendingUp class="w-5 h-5 mr-2 text-emerald-500" /> Profit Analysis
+               <TrendingUp class="w-5 h-5 mr-2 text-emerald-500" /> Analisis laba
              </div>
-             <button @click="refreshProfit" class="text-xs font-medium text-rose-600 hover:text-rose-700">Refresh Data</button>
+             <button @click="refreshProfit" class="min-h-11 rounded-lg px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">Perbarui data</button>
            </h3>
 
            <div v-if="profitData" class="space-y-4">
               <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 text-center">
-                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Revenue</p>
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Pendapatan</p>
                    <p class="font-bold text-gray-900">Rp {{ (profitData.revenue || 0).toLocaleString() }}</p>
                 </div>
                 <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 text-center">
-                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">COGS</p>
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">HPP</p>
                    <p class="font-bold text-gray-900">Rp {{ (profitData.cogs || 0).toLocaleString() }}</p>
                 </div>
                 <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 text-center">
-                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Labor</p>
+                   <p class="text-xs font-bold text-gray-400 uppercase mb-1">Tenaga kerja</p>
                    <p class="font-bold text-gray-900">Rp {{ (profitData.labor_cost || 0).toLocaleString() }}</p>
                 </div>
                 <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 text-center">
-                   <p class="text-xs font-bold text-emerald-600 uppercase mb-1">Net Profit</p>
+                   <p class="text-xs font-bold text-emerald-600 uppercase mb-1">Laba bersih</p>
                    <p class="font-black text-emerald-700">Rp {{ (profitData.net_profit || 0).toLocaleString() }}</p>
                 </div>
               </div>
@@ -138,7 +127,7 @@
               <!-- Margin Visual -->
               <div class="mt-6">
                 <div class="flex justify-between text-xs font-bold mb-2">
-                   <span class="text-gray-500">PROFIT MARGIN</span>
+                   <span class="text-gray-500">MARGIN LABA</span>
                    <span class="text-emerald-600">{{ (((profitData.net_profit || 0) / (profitData.revenue || 1)) * 100).toFixed(1) }}%</span>
                 </div>
                 <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
@@ -157,7 +146,7 @@
         <!-- Actions Card -->
         <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
            <h3 class="font-bold text-gray-900 mb-4 flex items-center">
-             <Zap class="w-5 h-5 mr-2 text-amber-500" /> Actions
+             <Zap class="w-5 h-5 mr-2 text-amber-500" /> Aksi pesanan
            </h3>
            
            <button 
@@ -166,57 +155,72 @@
              :disabled="actionLoading"
              class="w-full py-3 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 shadow-lg shadow-rose-100 transition-all flex items-center justify-center disabled:opacity-50"
            >
-              <CheckCircle2 class="w-5 h-5 mr-2" /> Confirm Payment
+              <CheckCircle2 class="w-5 h-5 mr-2" /> Konfirmasi pembayaran
+           </button>
+
+           <button
+             v-if="order.is_public && order.payment_status === 'partial'"
+             @click="handleConfirmRemainingPayment"
+             :disabled="actionLoading"
+             class="w-full min-h-12 rounded-xl bg-slate-900 px-4 font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+           >
+              Konfirmasi pelunasan
            </button>
 
            <button 
-             v-if="order.payment_status === 'paid' && !isWorkerPaid"
+             v-if="!order.is_public && order.payment_status === 'paid' && hasUnpaidLabor"
              @click="handlePayWorker"
              :disabled="actionLoading"
              class="w-full py-3 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center disabled:opacity-50"
            >
-              <Users class="w-5 h-5 mr-2" /> Pay Worker Fees
+              <Users class="w-5 h-5 mr-2" /> Bayar biaya tenaga kerja
            </button>
            
            <button 
-             v-if="order.payment_status === 'paid' && userRole === 'admin'"
+             v-if="!order.is_public && order.payment_status === 'paid' && userRole === 'admin'"
              @click="isModalOpen = true"
              :disabled="actionLoading"
              class="w-full py-3 bg-white border border-gray-200 text-gray-900 rounded-xl font-bold hover:bg-gray-50 transition-all flex items-center justify-center"
            >
-              <Coins class="w-5 h-5 mr-2 text-rose-500" /> Allocate Profit
+              <Coins class="w-5 h-5 mr-2 text-rose-500" /> Alokasikan laba
            </button>
 
-           <div v-if="order.payment_status === 'paid' && userRole !== 'admin'" class="p-3 bg-gray-50 border border-gray-100 rounded-xl text-center">
-              <p class="text-xs font-bold text-gray-500">Allocation restricted to Admin</p>
+           <div v-if="!order.is_public && order.payment_status === 'paid' && userRole !== 'admin'" class="p-3 bg-gray-50 border border-gray-100 rounded-xl text-center">
+              <p class="text-xs font-bold text-gray-500">Alokasi hanya dapat dilakukan admin.</p>
            </div>
 
-           <div v-if="order.payment_status === 'paid' && isWorkerPaid" class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-center">
+           <div v-if="!order.is_public && order.payment_status === 'paid' && isWorkerPaid" class="p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-center">
               <p class="text-xs font-bold text-emerald-700 flex items-center justify-center">
-                <Check class="w-4 h-4 mr-1" /> ALL FEES PAID
+                <Check class="w-4 h-4 mr-1" /> Biaya tenaga kerja telah dibayar
               </p>
            </div>
         </div>
 
         <!-- Log Info -->
         <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100">
-           <h3 class="font-bold text-gray-400 text-xs uppercase tracking-widest mb-4">Metadata</h3>
+           <h3 class="font-bold text-gray-400 text-xs uppercase tracking-widest mb-4">Informasi pesanan</h3>
            <div class="space-y-3">
               <div class="flex justify-between text-sm">
-                <span class="text-gray-500">Created At</span>
-                <span class="text-gray-900 font-medium">{{ new Date(order.createdAt).toLocaleString() }}</span>
+                <span class="text-gray-500">Dibuat</span>
+                <span class="text-gray-900 font-medium">{{ formatOrderDate(order.createdAt || order.created_at, true) }}</span>
               </div>
               <div class="flex justify-between text-sm">
-                <span class="text-gray-500">Customer ID</span>
+                <span class="text-gray-500">ID pelanggan</span>
                 <span class="text-gray-900 font-medium">#{{ order.customer_id }}</span>
               </div>
               <div class="flex justify-between text-sm">
-                <span class="text-gray-500">Last Status Change</span>
-                <span class="text-gray-900 font-medium">{{ new Date(order.updatedAt).toLocaleTimeString() }}</span>
+                <span class="text-gray-500">Terakhir diperbarui</span>
+                <span class="text-gray-900 font-medium">{{ order.updatedAt ? formatOrderDate(order.updatedAt, true) : 'Belum tersedia' }}</span>
               </div>
            </div>
         </div>
       </div>
+    </div>
+    <div v-if="detailError" class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+      <p>{{ detailError }}</p>
+      <button type="button" class="mt-3 min-h-11 rounded-lg border border-rose-300 bg-white px-3 font-semibold text-rose-800" @click="loadOrderDetail">
+        Coba muat ulang
+      </button>
     </div>
 
     <!-- Profit Allocation Modal -->
@@ -284,7 +288,7 @@
           </div>
        </div>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -293,22 +297,48 @@ import { useRoute, useRouter } from 'vue-router';
 import { useFinance } from '@/composables/useFinance';
 import { useOrder } from '@/composables/useOrder';
 import { useToast } from '@/composables/useToast';
-import { 
-  ArrowLeft, ShoppingBag, Loader2, Image, TrendingUp, Lock, Zap, CheckCircle2, Users, Coins, Check, X, Trash2, PlusCircle, Printer
-} from 'lucide-vue-next';
+import { invoiceService } from '@/services/invoiceService';
+import { ArrowLeft, ShoppingBag, Loader2, Image, TrendingUp, Lock, Zap, CheckCircle2, Users, Coins, Check, X, Trash2, PlusCircle, FileText } from 'lucide-vue-next';
 
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
-const { getOrderById, updateOrderStatus, confirmPayment, payWorkerFees, calculateProfit, allocateProfit } = useOrder();
+const { getOrderById, updateOrderStatus, confirmPayment, confirmRemainingPayment, payWorkerFees, calculateProfit, allocateProfit } = useOrder();
 const { funds, fetchFundsSummary } = useFinance();
 
-const orderId = Number(route.params.id);
+const orderId = String(route.params.id);
 const order = ref<any>(null);
 const profitData = ref<any>(null);
 const loading = ref(false);
 const actionLoading = ref(false);
 const isModalOpen = ref(false);
+const statusChoice = ref<'in_production' | 'completed' | 'cancelled' | ''>('');
+const detailError = ref('');
+const isPublicOrder = computed(() => Boolean(order.value?.is_public));
+
+const productSummary = (value: any) => {
+  if (Array.isArray(value.items) && value.items.length) {
+    return value.items.map((item: any) => `${item.name || item.product_name || 'Produk'} × ${item.quantity || item.qty || 1}`).join(', ');
+  }
+  return value.product?.name || `Produk #${value.product_id ?? '-'}`;
+};
+const formatMoney = (value: unknown) => new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0,
+}).format(Number(value) || 0);
+const formatOrderDate = (value?: string | Date, includeTime = false) => {
+  if (!value) return 'Tanggal tidak tersedia';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+    timeZone: 'Asia/Jakarta',
+  }).format(date);
+};
 
 const userRole = computed(() => {
   try {
@@ -329,41 +359,55 @@ const statusColors: Record<string, string> = {
     cancelled: 'bg-red-100 text-red-700 border border-red-200'
 };
 
-const isWorkerPaid = computed(() => {
-   // Assuming we might have OrderCostItems info or we check if status is such
-   // In our API, if confirmPayment is done and worker fees paid, it marks cost items.
-   // For now, let's assume we fetch fresh order and it has status or we check cost items if loaded.
-   return order.value?.status === 'completed'; // Simple placeholder logic
-});
+const statusLabels: Record<string, string> = {
+  pending: 'Menunggu pembayaran',
+  confirmed: 'Terkonfirmasi',
+  in_production: 'Dalam pengerjaan',
+  completed: 'Selesai',
+  cancelled: 'Dibatalkan',
+};
+const statusLabel = (status?: string) => statusLabels[status || ''] || 'Status belum diketahui';
+const paymentLabel = (status?: string) => status === 'paid' ? 'Lunas' : status === 'partial' ? 'Sebagian' : 'Belum lunas';
+
+const laborCostItems = computed(() => Array.isArray(order.value?.costItems)
+  ? order.value.costItems.filter((item: any) => item.cost_type === 'labor')
+  : []);
+const hasUnpaidLabor = computed(() => laborCostItems.value.some((item: any) => !item.is_paid));
+const isWorkerPaid = computed(() => laborCostItems.value.length > 0 && !hasUnpaidLabor.value);
 
 const totalAllocated = computed(() => localAllocations.value.reduce((s, a) => s + (a.amount || 0), 0));
 
-onMounted(async () => {
+const loadOrderDetail = async () => {
   loading.value = true;
+  detailError.value = '';
   try {
      order.value = await getOrderById(orderId);
-     if (order.value?.payment_status === 'paid') {
+     if (order.value?.payment_status === 'paid' && !order.value?.is_public) {
         await refreshProfit();
      }
-     await fetchFundsSummary();
+     if (!order.value?.is_public) await fetchFundsSummary();
   } catch (error) {
+     detailError.value = error instanceof Error ? error.message : 'Gagal memuat rincian pesanan.';
      console.error('Failed fetching details', error);
   } finally {
      loading.value = false;
   }
-});
+};
 
-const handleUpdateStatus = async (event: Event) => {
-    const newStatus = (event.target as HTMLSelectElement).value;
+onMounted(loadOrderDetail);
+
+const handleUpdateStatus = async () => {
+    const newStatus = statusChoice.value;
+    if (!newStatus) return;
     actionLoading.value = true;
     try {
-        await updateOrderStatus(orderId, newStatus as 'pending' | 'confirmed' | 'in_production' | 'completed' | 'cancelled');
-        toast.success(`Order status updated to ${newStatus}`);
-        order.value = await getOrderById(orderId);
+        await updateOrderStatus(orderId, newStatus);
+        order.value = { ...order.value, status: newStatus };
+        statusChoice.value = '';
+        toast.success(`Tahap pesanan diperbarui: ${statusLabel(newStatus)}.`);
     } catch (err: any) {
-        toast.error(err.message || 'Failed updating status');
-        // Revert to original
-        order.value = await getOrderById(orderId);
+        statusChoice.value = '';
+        toast.error(err.message || 'Tahap pesanan gagal diperbarui.');
     } finally {
         actionLoading.value = false;
     }
@@ -382,22 +426,36 @@ const refreshProfit = async () => {
 };
 
 const handleConfirmPayment = async () => {
-   if (!confirm('Confirm customer payment? This will update business capital and snapshot production costs.')) return;
+   if (!confirm('Konfirmasi pembayaran pelanggan? Tindakan ini memperbarui kas dan biaya produksi.')) return;
    actionLoading.value = true;
    try {
       await confirmPayment(orderId);
       order.value = await getOrderById(orderId);
-      await refreshProfit();
-      toast.success('Payment confirmed successfully!');
+      if (!order.value?.is_public) await refreshProfit();
+      toast.success('Pembayaran berhasil dikonfirmasi.');
    } catch (err: any) {
-      toast.error(err.message || 'Failed to confirm payment');
+      toast.error(err.message || 'Pembayaran gagal dikonfirmasi.');
+   } finally {
+      actionLoading.value = false;
+   }
+};
+
+const handleConfirmRemainingPayment = async () => {
+   if (!confirm('Konfirmasi pelunasan pesanan ini?')) return;
+   actionLoading.value = true;
+   try {
+      await confirmRemainingPayment(orderId);
+      order.value = await getOrderById(orderId);
+      toast.success('Pelunasan berhasil dikonfirmasi.');
+   } catch (err: any) {
+      toast.error(err.message || 'Pelunasan gagal dikonfirmasi.');
    } finally {
       actionLoading.value = false;
    }
 };
 
 const handlePayWorker = async () => {
-   if (!confirm('Pay worker fees for this order? This will deduct from Worker Fee Fund.')) return;
+   if (!confirm('Bayar biaya tenaga kerja untuk pesanan ini? Dana akan dipotong dari pos biaya tenaga kerja.')) return;
    actionLoading.value = true;
    try {
       await payWorkerFees(orderId);
@@ -427,7 +485,5 @@ const handleAllocate = async () => {
    }
 };
 
-const printInvoice = () => {
-    window.print();
-};
+const downloadInvoice = () => window.open(invoiceService.downloadUrl(orderId), '_blank', 'noopener');
 </script>

@@ -51,7 +51,7 @@ export function useOrder() {
     }
   };
 
-  const confirmPayment = async (orderId: number) => {
+  const confirmPayment = async (orderId: number | string) => {
     loading.value = true;
     error.value = null;
     try {
@@ -71,7 +71,27 @@ export function useOrder() {
     }
   };
 
-  const payWorkerFees = async (orderId: number) => {
+  const confirmRemainingPayment = async (orderId: number | string) => {
+    loading.value = true;
+    error.value = null;
+    try {
+      const response = await apiJson(`/orders/${orderId}/confirm-remaining-payment`, {
+        method: 'PATCH'
+      });
+      const data = await response.json();
+      if (!data.status) throw new Error(data.message);
+      await fetchOrders();
+      return data;
+    } catch (err: any) {
+      console.error('Failed confirming remaining payment', err);
+      error.value = err.message || 'Gagal mengonfirmasi sisa pembayaran';
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const payWorkerFees = async (orderId: number | string) => {
     loading.value = true;
     error.value = null;
     try {
@@ -91,7 +111,7 @@ export function useOrder() {
     }
   };
 
-  const calculateProfit = async (orderId: number) => {
+  const calculateProfit = async (orderId: number | string) => {
     loading.value = true;
     error.value = null;
     try {
@@ -108,7 +128,7 @@ export function useOrder() {
     }
   };
 
-  const allocateProfit = async (orderId: number, allocations: { fund_account_id: number; amount: number }[]) => {
+  const allocateProfit = async (orderId: number | string, allocations: { fund_account_id: number; amount: number }[]) => {
     loading.value = true;
     error.value = null;
     try {
@@ -145,9 +165,9 @@ export function useOrder() {
     }
   };
 
-  type OrderStatus = 'pending' | 'confirmed' | 'in_production' | 'completed' | 'cancelled';
+  type OrderStatus = 'in_production' | 'completed' | 'cancelled';
 
-  const updateOrderStatus = async (orderId: number, status: OrderStatus) => {
+  const updateOrderStatus = async (orderId: number | string, status: OrderStatus) => {
     loading.value = true;
     error.value = null;
     try {
@@ -178,6 +198,7 @@ export function useOrder() {
     createOrder,
     updateOrderStatus,
     confirmPayment,
+    confirmRemainingPayment,
     payWorkerFees,
     calculateProfit,
     allocateProfit

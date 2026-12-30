@@ -7,6 +7,7 @@
 | CR-0003 | Fitur baru | Ledger keuangan panel: arus kas periode, filter buku kas, analisis produk, pembalikan beralasan | Selesai dev (deploy menyusul) | 2026-12-31 | `tasks/specs/financial-ledger-panel.md`, STATE |
 | CR-0004 | Redesign | Sistem visual admin Obsidian & Lotus Gold, responsif dan aksesibel | Selesai di dev | 2026-12-31 | `tasks/specs/panel-visual-redesign.md`, STATE |
 | CR-0005 | Penyempurnaan UX | Alur pencatatan transaksi harian yang mobile-first | Selesai di dev | 2026-12-31 | `tasks/specs/panel-visual-redesign.md`, STATE |
+| CR-0006 | Penyempurnaan UX | Alur penjualan panel: order manual, pelanggan inline, status, dan invoice tersimpan | Selesai di dev | 2026-12-31 | `tasks/specs/order-sales-workflow.md`, STATE |
 
 ## CR-0001 — Media Kreator
 - **Masalah:** pembuatan materi promosi produk masih manual di aplikasi eksternal, watermark tidak konsisten, hasil tidak terdokumentasi.
@@ -52,3 +53,12 @@
 - **Tidak berubah:** desktop, validasi, payload, alur penyimpanan, API, route, dan hak akses.
 - **Spesifikasi:** `tasks/specs/panel-visual-redesign.md`.
 - **Verifikasi:** `npm test` 36/36 dan `npm run build` lulus; uji browser pada 390×844 dan 360×740 tanpa overflow, tombol simpan tetap terlihat saat form digulir.
+
+## CR-0006 — Alur Penjualan Panel
+- **Masalah:** order manual tidak dapat menambah pelanggan di alur yang sama; detail/list kurang jelas di ponsel; status UI menawarkan nilai yang ditolak API; invoice belum lunas tampak dapat diunduh dan nota cetak memakai alamat/telepon toko contoh.
+- **Perubahan:** pencarian/pembuatan pelanggan inline, validasi jumlah bulat, daftar pesanan responsif dengan pencarian/filter server-side, label status terpisah untuk pengerjaan dan pembayaran, transisi status sesuai API, akses invoice PDF tersimpan setelah lunas, serta konfirmasi pelunasan order online.
+- **Dampak:** panel — `OrderFormView`, `OrderListView`, `OrderDetailView`, `InvoiceListView`, `useOrder`, `invoiceService`, dan test terkait; tidak ada perubahan API, skema, atau dependensi.
+- **Tidak berubah:** aturan harga dari server, satu produk per order manual, invoice reguler hanya setelah lunas, dan kontrak pelanggan (email wajib).
+- **Batasan:** invoice PDF order online dan histori perubahan status belum didukung API; panel menyatakannya secara eksplisit, tidak membuat data/timeline palsu.
+- **Spesifikasi:** `tasks/specs/order-sales-workflow.md`.
+- **Verifikasi:** `npm test` 39/39 dan `npm run build` lulus; uji alur pada API/DB produksi tidak dilakukan.

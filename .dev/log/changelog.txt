@@ -1,6 +1,15 @@
 LATEST UPDATES - 2026-12-31
 ==============================
 
+29. ALUR PENJUALAN PANEL — ORDER MANUAL, PELANGGAN INLINE, DAN INVOICE
+    - Terapkan alur pembuatan order dan pelanggan inline, daftar responsif/pencarian server-side, pembatasan status sesuai API, invoice tersimpan setelah pembayaran, dan pelunasan order online.
+    - Tetap catat batas API: order online belum memiliki invoice PDF dan histori status belum tersedia.
+    - Verifikasi panel: 39/39 test lulus dan build produksi lulus.
+Timestamp: 2026-12-31 05:30:10 WIB
+
+LATEST UPDATES - 2026-12-31
+==============================
+
 28. Panel keuangan: pusat persiapan SPT, profil/pemetaan, checklist dan ekspor, rekonsiliasi bank, tutup periode, lampiran privat, template dan OCR browser.
 Timestamp: 2026-12-31 04:23:01 WIB
 

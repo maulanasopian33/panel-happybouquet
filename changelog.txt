@@ -1,6 +1,18 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+31. ALUR PENJUALAN PANEL — ORDER, PELANGGAN, PEMBAYARAN, DAN INVOICE
+    - Form order manual kini mencari pelanggan atau menambah pelanggan baru inline; pelanggan baru langsung dipilih dan harga tetap dihitung server.
+    - Daftar pesanan responsif dengan pencarian/filter API, status pengerjaan terpisah dari pembayaran, dan validasi jumlah bulat.
+    - Detail order hanya menawarkan transisi status yang didukung API, memakai invoice PDF resmi (bukan nota dengan identitas toko contoh), dan mendukung kode order online serta konfirmasi pelunasan.
+    - Halaman invoice membedakan pesanan belum lunas dan order online yang belum didukung invoice; aksi unduh/lihat hanya ditawarkan saat invoice reguler tersedia.
+    - Verifikasi panel: 39/39 test lulus dan build produksi lulus.
+
+Timestamp: 2026-12-31 05:30:10 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 30. PENYEMPURNAAN PENCATATAN TRANSAKSI HARIAN DI MOBILE
     - Tambah tombol catat transaksi yang selalu mudah dijangkau di buku kas ponsel.
     - Jadikan form layar penuh dengan judul dan aksi simpan tetap terlihat saat menggulir.

@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL || '/api'
 const ENDPOINT = '/invoices'
 
 export const invoiceService = {
-  async getInvoice(orderId: number): Promise<any> {
+  async getInvoice(orderId: number | string): Promise<any> {
     try {
       const response = await apiJson(`${ENDPOINT}/${orderId}`)
       const data = await response.json()
@@ -16,7 +16,7 @@ export const invoiceService = {
     }
   },
 
-  downloadUrl(orderId: number): string {
+  downloadUrl(orderId: number | string): string {
     return `${API_URL}${ENDPOINT}/${orderId}/download`
   },
 }
