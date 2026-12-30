@@ -1,6 +1,16 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+30. PENYEMPURNAAN PENCATATAN TRANSAKSI HARIAN DI MOBILE
+    - Tambah tombol catat transaksi yang selalu mudah dijangkau di buku kas ponsel.
+    - Jadikan form layar penuh dengan judul dan aksi simpan tetap terlihat saat menggulir.
+    - Pindahkan template cepat ke awal form dan samakan target kontrol utama minimal 48px.
+
+Timestamp: 2026-12-31 05:05:04 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 29. REDESAIN VISUAL PANEL ADMIN OBSIDIAN & LOTUS GOLD
     - Terapkan kanvas ivory, permukaan putih, struktur obsidian, aksen emas kontras AA, tipografi ramah baca, target sentuh, dan komponen dasar konsisten.
     - Perbarui shell desktop/mobile, akses drawer, halaman login, bahasa Indonesia, dan tema terang awal tanpa font/CDN eksternal.

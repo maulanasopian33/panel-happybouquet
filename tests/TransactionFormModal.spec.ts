@@ -3,6 +3,22 @@ import { describe, expect, it } from 'vitest';
 import TransactionFormModal from '../src/components/finance/TransactionFormModal.vue';
 
 describe('TransactionFormModal', () => {
+  it('menampilkan template cepat di awal dan mengisi transaksi dari template', async () => {
+    const wrapper = mount(TransactionFormModal, {
+      props: {
+        isOpen: true,
+        funds: [{ id: 4, name: 'Kas Utama', balance: 500000, fund_type: 'cash' }],
+      },
+    });
+
+    expect(wrapper.findAll('form select, form input')[0]?.attributes('id')).toBe('quick-entry-template');
+    await wrapper.find('#quick-entry-template').setValue('Penjualan tunai');
+
+    expect((wrapper.find('#transaction-direction').element as HTMLSelectElement).value).toBe('credit');
+    expect((wrapper.find('#transaction-category').element as HTMLSelectElement).value).toBe('penjualan');
+    expect((wrapper.find('#transaction-description').element as HTMLTextAreaElement).value).toBe('Penerimaan penjualan tunai');
+  });
+
   it('mengirim metadata pencatatan transaksi yang diisi pengguna', async () => {
     const wrapper = mount(TransactionFormModal, {
       props: {

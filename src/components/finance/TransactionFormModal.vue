@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+    class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:p-6"
     @click.self="emit('close')"
   >
     <section
@@ -9,11 +9,11 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="transaction-modal-title"
-      class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+      class="h-[100dvh] max-h-[100dvh] w-full max-w-2xl overflow-y-auto rounded-none bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:rounded-2xl"
       @keydown.esc.prevent="emit('close')"
       @keydown.tab="keepFocusInside"
     >
-      <header class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4 sm:px-7">
+      <header class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-4 py-3 sm:px-7 sm:py-4">
         <div>
           <h2 id="transaction-modal-title" class="text-xl font-bold text-slate-900">
             {{ isEdit ? 'Ubah transaksi' : 'Catat transaksi' }}
@@ -22,7 +22,7 @@
         </div>
         <button
           type="button"
-          class="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+          class="flex h-12 w-12 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
           aria-label="Tutup formulir transaksi"
           @click="emit('close')"
         >
@@ -30,8 +30,17 @@
         </button>
       </header>
 
-      <form class="space-y-5 px-5 py-5 sm:px-7 sm:py-6" @submit.prevent="handleSubmit">
+      <form class="space-y-5 px-4 py-4 sm:px-7 sm:py-6" @submit.prevent="handleSubmit">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label for="quick-entry-template" class="mb-1.5 block text-sm font-semibold text-slate-700">Isi cepat (opsional)</label>
+            <select id="quick-entry-template" v-model="selectedTemplate" class="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-100" @change="applyTemplate">
+              <option value="">Pilih template pencatatan</option>
+              <option v-for="template in quickTemplates" :key="template.label" :value="template.label">{{ template.label }}</option>
+            </select>
+            <p class="mt-1 text-xs text-slate-500">Template mengisi jenis, kategori, dan catatan awal. Periksa kembali sebelum menyimpan.</p>
+          </div>
+
           <div class="sm:col-span-2">
             <label for="transaction-fund" class="mb-1.5 block text-sm font-semibold text-slate-700">Akun dana</label>
             <select
@@ -99,15 +108,6 @@
             </select>
           </div>
 
-          <div class="sm:col-span-2">
-            <label for="quick-entry-template" class="mb-1.5 block text-sm font-semibold text-slate-700">Isi cepat (opsional)</label>
-            <select id="quick-entry-template" v-model="selectedTemplate" class="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-100" @change="applyTemplate">
-              <option value="">Pilih template pencatatan</option>
-              <option v-for="template in quickTemplates" :key="template.label" :value="template.label">{{ template.label }}</option>
-            </select>
-            <p class="mt-1 text-xs text-slate-500">Template hanya mengisi kategori dan uraian; tidak menetapkan perlakuan pajak.</p>
-          </div>
-
           <div>
             <label for="transaction-method" class="mb-1.5 block text-sm font-semibold text-slate-700">Metode pembayaran</label>
             <select
@@ -155,19 +155,26 @@
               <p class="mt-1 text-xs leading-5 text-slate-600">Gambar atau PDF maksimal 5 MB per file. OCR berjalan di browser dan hasilnya hanya saran untuk Anda tinjau.</p>
             </div>
             <label for="transaction-evidence" class="block text-sm font-medium text-slate-700">Pilih bukti
-              <input id="transaction-evidence" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" multiple class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-rose-50 file:px-3 file:py-1.5 file:font-semibold file:text-rose-800" @change="selectEvidence" />
+              <input
+                id="transaction-evidence"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                multiple
+                class="mt-1.5 block min-h-12 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-rose-50 file:px-3 file:py-1.5 file:font-semibold file:text-rose-800"
+                @change="selectEvidence"
+              />
             </label>
             <ul v-if="evidenceFiles.length" class="space-y-1 text-xs text-slate-600" aria-label="Bukti yang akan diunggah">
               <li v-for="(file, index) in evidenceFiles" :key="`${file.name}-${index}`" class="flex items-center justify-between gap-2">
                 <span class="truncate">{{ file.name }} · {{ formatFileSize(file.size) }}</span>
-                <button type="button" class="min-h-8 rounded px-2 font-semibold text-rose-800 hover:bg-rose-100" :aria-label="`Hapus ${file.name} dari daftar unggahan`" @click="removeEvidence(index)">Hapus</button>
+                <button type="button" class="min-h-11 min-w-11 rounded px-2 font-semibold text-rose-800 hover:bg-rose-100" :aria-label="`Hapus ${file.name} dari daftar unggahan`" @click="removeEvidence(index)">Hapus</button>
               </li>
             </ul>
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <button type="button" :disabled="scanning || !ocrFile" class="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 disabled:opacity-50" @click="scanReceipt">
+              <button type="button" :disabled="scanning || !ocrFile" class="min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 disabled:opacity-50" @click="scanReceipt">
                 {{ scanning ? 'Membaca bukti…' : 'Baca saran dari gambar' }}
               </button>
-              <button v-if="ocrSuggestion" type="button" class="min-h-10 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900" @click="applyOcrSuggestion">Terapkan saran OCR</button>
+              <button v-if="ocrSuggestion" type="button" class="min-h-12 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900" @click="applyOcrSuggestion">Terapkan saran OCR</button>
             </div>
             <p v-if="ocrSuggestion" class="text-xs leading-5 text-emerald-900" role="status" aria-live="polite">
               Saran: {{ ocrSuggestion.description || 'uraian belum terbaca' }}<span v-if="ocrSuggestion.amount"> · {{ formatMoney(ocrSuggestion.amount) }}</span><span v-if="ocrSuggestion.date"> · {{ ocrSuggestion.date }}</span>. Periksa kembali sebelum menyimpan.
@@ -180,7 +187,7 @@
           Perubahan akan menyimpan nilai sebelumnya sebagai riwayat audit.
         </p>
 
-        <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+        <div class="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t border-slate-100 bg-white/95 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:mb-0 sm:flex-row sm:justify-end sm:gap-3 sm:bg-transparent sm:px-0 sm:pb-0 sm:pt-4">
           <button
             type="button"
             class="min-h-12 rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"

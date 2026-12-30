@@ -6,6 +6,7 @@
 | CR-0002 | Fitur baru | Foto Toko: upload 3 sumber (Media Library/file/URL) + paging & filter galeri + detail/edit kategori | Selesai dev (uji Google nyata belum) | 2026-11-07 | `01-product/prd-google-business-photos.md`, STATE |
 | CR-0003 | Fitur baru | Ledger keuangan panel: arus kas periode, filter buku kas, analisis produk, pembalikan beralasan | Selesai dev (deploy menyusul) | 2026-12-31 | `tasks/specs/financial-ledger-panel.md`, STATE |
 | CR-0004 | Redesign | Sistem visual admin Obsidian & Lotus Gold, responsif dan aksesibel | Selesai di dev | 2026-12-31 | `tasks/specs/panel-visual-redesign.md`, STATE |
+| CR-0005 | Penyempurnaan UX | Alur pencatatan transaksi harian yang mobile-first | Selesai di dev | 2026-12-31 | `tasks/specs/panel-visual-redesign.md`, STATE |
 
 ## CR-0001 — Media Kreator
 - **Masalah:** pembuatan materi promosi produk masih manual di aplikasi eksternal, watermark tidak konsisten, hasil tidak terdokumentasi.
@@ -44,3 +45,10 @@
 - **Tidak berubah:** route, autentikasi/API, hak akses, alur data, dan logika bisnis.
 - **Spesifikasi:** `tasks/specs/panel-visual-redesign.md`.
 - **Verifikasi:** `npm test` dan `npm run build`; uji visual browser pada login desktop/mobile.
+
+## CR-0005 — Pencatatan Transaksi Harian di Mobile
+- **Masalah:** tombol catat dan aksi simpan tidak selalu mudah dijangkau saat buku kas serta formulir digunakan dari ponsel.
+- **Perubahan:** tombol catat menetap di bawah layar ponsel, formulir menjadi layar penuh dengan header/footer aksi sticky, dan template cepat dipindahkan ke awal.
+- **Tidak berubah:** desktop, validasi, payload, alur penyimpanan, API, route, dan hak akses.
+- **Spesifikasi:** `tasks/specs/panel-visual-redesign.md`.
+- **Verifikasi:** `npm test` 36/36 dan `npm run build` lulus; uji browser pada 390×844 dan 360×740 tanpa overflow, tombol simpan tetap terlihat saat form digulir.

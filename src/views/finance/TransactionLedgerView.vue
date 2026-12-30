@@ -1,5 +1,5 @@
 <template>
-  <main class="space-y-6 pb-8">
+  <main class="space-y-6 pb-24 md:pb-8">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-sm font-semibold text-rose-700">Keuangan</p>
@@ -8,13 +8,25 @@
       </div>
       <button
         type="button"
-        class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+        class="hidden min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 sm:inline-flex"
         @click="openCreateModal"
       >
         <Plus class="h-5 w-5" aria-hidden="true" />
         Catat transaksi
       </button>
     </header>
+
+    <Teleport to="body">
+      <button
+        v-if="!isModalOpen && !transactionToReverse"
+        type="button"
+        class="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-[#d4af37]/50 bg-[#181818] px-5 text-base font-semibold text-[#faf8f4] shadow-lg shadow-slate-950/20 transition-colors hover:bg-[#2b2a26] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#85600e] sm:hidden"
+        @click="openCreateModal"
+      >
+        <Plus class="h-5 w-5 text-[#f6e291]" aria-hidden="true" />
+        Catat transaksi
+      </button>
+    </Teleport>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="filter-title">
       <div class="mb-4 flex items-center gap-2">
