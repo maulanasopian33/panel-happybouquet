@@ -115,6 +115,12 @@ const router = createRouter({
           component: () => import('../views/finance/TransactionLedgerView.vue'),
           meta: { requiresAdmin: true }
         },
+        {
+          path: '/financial/tax-preparation',
+          name: 'financial-tax-preparation',
+          component: () => import('../views/finance/TaxPreparationView.vue'),
+          meta: { requiresAdmin: true }
+        },
 
         // ==========================================
         // PENGATURAN (Admin Only)

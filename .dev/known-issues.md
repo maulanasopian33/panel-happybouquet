@@ -1,5 +1,6 @@
 # Known Issues & Tech Debt
 
+- [ ] Fitur persiapan SPT membutuhkan migrasi API 000005 dan konfigurasi ENCRYPTION_KEY. OCR adalah saran browser (akurasi harus diperiksa), sementara ringkasan/ekspor bukan SPT final atau e-filing.
 - [RESOLVED] Rate Limit di `app.ts` (Backend) masih dinonaktifkan. (Sudah diaktifkan kembali di `app.ts` dengan trust proxy).
 - [RESOLVED] Belum ada file `.env.example` di backend maupun frontend. (Sudah dibuat).
 - [ ] UI Realtime Analytics di Panel (Dashboard) mungkin kehilangan state ketika admin refresh halaman dan WebSocket sedang reconnecting (delay sesaat).

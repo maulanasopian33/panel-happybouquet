@@ -24,7 +24,91 @@ export interface FinanceTransaction {
   created_by: number | null;
   updated_by: number | null;
   edit_history: Array<Record<string, unknown>> | null;
+  tax_mapping_id?: number | null;
+  tax_code?: string | null;
+  tax_label?: string | null;
+  tax_treatment?: string;
+  tax_review_status?: 'needs_review' | 'reviewed';
+  evidence?: FinancialEvidence[];
   fundAccount?: Pick<FundAccount, 'id' | 'name' | 'fund_type'>;
+}
+
+export interface FinancialEvidence {
+  id: number;
+  fund_transaction_id: number;
+  original_name: string;
+  mime_type: string;
+  file_size: number;
+  createdAt: string;
+}
+
+export interface FinancialTaxProfile {
+  tax_year: number;
+  taxpayer_type: string;
+  taxpayer_name: string | null;
+  tax_id_masked: string | null;
+  accounting_basis: 'cash' | 'accrual';
+  tax_regime: string | null;
+  is_pkp: boolean | null;
+  fiscal_start_date: string;
+  fiscal_end_date: string;
+  consultant_notes: string | null;
+}
+
+export interface FinancialTaxMapping {
+  id: number;
+  tax_year: number;
+  operational_category: string;
+  tax_code: string | null;
+  tax_label: string;
+  tax_treatment: string;
+  notes: string | null;
+  is_active: boolean;
+}
+
+export interface FinancialPeriodClose {
+  id: number;
+  period_start: string;
+  period_end: string;
+  status: 'closed' | 'reopened';
+  closed_at: string;
+  close_note: string | null;
+  reopened_at: string | null;
+  reopen_reason: string | null;
+}
+
+export interface FinancialBankImport {
+  id: number;
+  fund_account_id: number;
+  original_name: string;
+  row_count: number;
+  createdAt: string;
+  fundAccount?: Pick<FundAccount, 'id' | 'name'>;
+  rows?: FinancialBankStatementLine[];
+}
+
+export interface FinancialBankStatementLine {
+  id: number;
+  row_number: number;
+  transaction_date: string;
+  description: string;
+  amount: number | string;
+  type: TransactionType;
+  reference_number: string | null;
+  status: 'unmatched' | 'matched' | 'duplicate';
+  matched_transaction_id: number | null;
+}
+
+export interface AnnualTaxReport {
+  tax_year: number;
+  fiscal_period: { from: string; to: string };
+  scope_note: string;
+  profile: FinancialTaxProfile | null;
+  mappings: FinancialTaxMapping[];
+  totals: Record<string, { credit: number; debit: number; net: number }>;
+  review: { reviewed: number; needs_review: number; missing_evidence: number };
+  transactions: FinanceTransaction[];
+  product_sales: ProductSalesReport;
 }
 
 export interface FinanceTransactionFilters {

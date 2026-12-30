@@ -244,6 +244,7 @@ const navItems: NavItem[] = [
     children: [
         { name: 'Ringkasan', path: '/financial' },
         { name: 'Buku Besar', path: '/financial/ledger' },
+        { name: 'Persiapan SPT', path: '/financial/tax-preparation' },
     ]
   },
   { 

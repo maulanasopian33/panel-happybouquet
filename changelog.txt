@@ -1,6 +1,16 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+28. PUSAT PERSIAPAN SPT DI PANEL KEUANGAN
+    - Tambah profil pajak, pemetaan klasifikasi per tahun, checklist tahunan, ekspor PDF/CSV, impor/rekonsiliasi mutasi, dan tutup periode.
+    - Buku kas mendukung unduh bukti privat, lampiran transaksi, template cepat, serta OCR gambar di browser sebagai saran yang harus diperiksa.
+    - Tambah panduan penggunaan. Fitur ini tidak menentukan pajak final atau mengirim SPT.
+
+Timestamp: 2026-12-31 04:23:01 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 27. LEDGER KEUANGAN PANEL — ARUS KAS, PENJUALAN PRODUK, DAN PEMBALIKAN:
     - Ringkasan `/financial` kini memfilter arus kas inklusif per periode, menampilkan kategori, saldo pos dana, penjualan per produk, dan memisahkan akumulasi laba historis.
     - Buku kas `/financial/ledger` mendukung filter tanggal/pos/arah/kategori/pencarian, pagination, kartu mobile, edit metadata, dan pembalikan beralasan tanpa menghapus riwayat.

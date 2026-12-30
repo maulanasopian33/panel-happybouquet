@@ -99,6 +99,15 @@
             </select>
           </div>
 
+          <div class="sm:col-span-2">
+            <label for="quick-entry-template" class="mb-1.5 block text-sm font-semibold text-slate-700">Isi cepat (opsional)</label>
+            <select id="quick-entry-template" v-model="selectedTemplate" class="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-100" @change="applyTemplate">
+              <option value="">Pilih template pencatatan</option>
+              <option v-for="template in quickTemplates" :key="template.label" :value="template.label">{{ template.label }}</option>
+            </select>
+            <p class="mt-1 text-xs text-slate-500">Template hanya mengisi kategori dan uraian; tidak menetapkan perlakuan pajak.</p>
+          </div>
+
           <div>
             <label for="transaction-method" class="mb-1.5 block text-sm font-semibold text-slate-700">Metode pembayaran</label>
             <select
@@ -138,6 +147,32 @@
               class="w-full resize-y rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-100"
               placeholder="Jelaskan transaksi secara singkat"
             />
+          </div>
+
+          <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+            <div>
+              <h3 class="font-semibold text-slate-900">Bukti transaksi (opsional)</h3>
+              <p class="mt-1 text-xs leading-5 text-slate-600">Gambar atau PDF maksimal 5 MB per file. OCR berjalan di browser dan hasilnya hanya saran untuk Anda tinjau.</p>
+            </div>
+            <label for="transaction-evidence" class="block text-sm font-medium text-slate-700">Pilih bukti
+              <input id="transaction-evidence" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" multiple class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-rose-50 file:px-3 file:py-1.5 file:font-semibold file:text-rose-800" @change="selectEvidence" />
+            </label>
+            <ul v-if="evidenceFiles.length" class="space-y-1 text-xs text-slate-600" aria-label="Bukti yang akan diunggah">
+              <li v-for="(file, index) in evidenceFiles" :key="`${file.name}-${index}`" class="flex items-center justify-between gap-2">
+                <span class="truncate">{{ file.name }} · {{ formatFileSize(file.size) }}</span>
+                <button type="button" class="min-h-8 rounded px-2 font-semibold text-rose-800 hover:bg-rose-100" :aria-label="`Hapus ${file.name} dari daftar unggahan`" @click="removeEvidence(index)">Hapus</button>
+              </li>
+            </ul>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <button type="button" :disabled="scanning || !ocrFile" class="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 disabled:opacity-50" @click="scanReceipt">
+                {{ scanning ? 'Membaca bukti…' : 'Baca saran dari gambar' }}
+              </button>
+              <button v-if="ocrSuggestion" type="button" class="min-h-10 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-semibold text-emerald-900" @click="applyOcrSuggestion">Terapkan saran OCR</button>
+            </div>
+            <p v-if="ocrSuggestion" class="text-xs leading-5 text-emerald-900" role="status" aria-live="polite">
+              Saran: {{ ocrSuggestion.description || 'uraian belum terbaca' }}<span v-if="ocrSuggestion.amount"> · {{ formatMoney(ocrSuggestion.amount) }}</span><span v-if="ocrSuggestion.date"> · {{ ocrSuggestion.date }}</span>. Periksa kembali sebelum menyimpan.
+            </p>
+            <p v-if="ocrError" class="text-xs text-rose-800" role="alert">{{ ocrError }}</p>
           </div>
         </div>
 
@@ -191,6 +226,7 @@ const emit = defineEmits<{
     category: string;
     payment_method: string | null;
     reference_number: string | null;
+    evidence_files: File[];
   }];
 }>();
 
@@ -212,6 +248,18 @@ const categories = [
 const dialog = ref<HTMLElement | null>(null);
 const isEdit = ref(false);
 const previousFocus = ref<HTMLElement | null>(null);
+const selectedTemplate = ref('');
+const evidenceFiles = ref<File[]>([]);
+const ocrFile = ref<File | null>(null);
+const scanning = ref(false);
+const ocrError = ref('');
+const ocrSuggestion = ref<{ date?: string; amount?: number; description?: string } | null>(null);
+const quickTemplates = [
+  { label: 'Penjualan tunai', type: 'credit' as const, category: 'penjualan', description: 'Penerimaan penjualan tunai' },
+  { label: 'Pembelian bahan', type: 'debit' as const, category: 'bahan_baku', description: 'Pembelian bahan baku' },
+  { label: 'Biaya operasional', type: 'debit' as const, category: 'operasional', description: 'Biaya operasional usaha' },
+  { label: 'Biaya transportasi', type: 'debit' as const, category: 'transportasi', description: 'Biaya transportasi usaha' },
+];
 const form = ref({
   fund_account_id: 0,
   amount: 0,
@@ -255,6 +303,11 @@ watch(() => props.isOpen, async (open) => {
     payment_method: initial?.payment_method || '',
     reference_number: initial?.reference_number || '',
   };
+  selectedTemplate.value = '';
+  evidenceFiles.value = [];
+  ocrFile.value = null;
+  ocrError.value = '';
+  ocrSuggestion.value = null;
   await nextTick();
   dialog.value?.querySelector<HTMLElement>('#transaction-fund:not([disabled]), input:not([disabled]), select:not([disabled])')?.focus();
 }, { immediate: true });
@@ -278,12 +331,89 @@ const keepFocusInside = (event: KeyboardEvent) => {
   }
 };
 
+const applyTemplate = () => {
+  const template = quickTemplates.find((item) => item.label === selectedTemplate.value);
+  if (!template) return;
+  form.value.type = template.type;
+  form.value.category = template.category;
+  form.value.description = template.description;
+};
+
+const selectEvidence = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const selected = Array.from(input.files || []);
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+  const accepted = selected.filter((file) => file.size <= 5 * 1024 * 1024 && allowedTypes.includes(file.type));
+  if (accepted.length !== selected.length) ocrError.value = 'Gunakan JPG, PNG, WebP, atau PDF; setiap file maksimal 5 MB.';
+  if (evidenceFiles.value.length + accepted.length > 20) ocrError.value = 'Maksimal 20 file bukti per transaksi.';
+  evidenceFiles.value = [...evidenceFiles.value, ...accepted].slice(0, 20);
+  ocrFile.value = accepted.find((file) => file.type.startsWith('image/')) || null;
+  ocrSuggestion.value = null;
+  input.value = '';
+};
+
+const removeEvidence = (index: number) => {
+  evidenceFiles.value.splice(index, 1);
+};
+
+const formatFileSize = (size: number) => `${(size / 1024 / 1024).toFixed(2)} MB`;
+const formatMoney = (amount: number) => new Intl.NumberFormat('id-ID', {
+  style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
+}).format(amount);
+
+const scanReceipt = async () => {
+  if (!ocrFile.value) return;
+  scanning.value = true;
+  ocrError.value = '';
+  let worker: Awaited<ReturnType<typeof import('tesseract.js').createWorker>> | null = null;
+  try {
+    const { createWorker } = await import('tesseract.js');
+    worker = await createWorker('ind');
+    const result = await worker.recognize(ocrFile.value);
+    const text = result.data.text.trim();
+    const dateText = text.match(/\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/)?.[0]
+      || text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/)?.[0];
+    let suggestedDate: string | undefined;
+    if (dateText) {
+      if (/^\d{4}-/.test(dateText)) suggestedDate = dateText;
+      else {
+        const parts = dateText.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+        const [day, month, fullYear] = parts ? [parts[1], parts[2], parts[3]] : [];
+        if (day && month && fullYear) suggestedDate = `${fullYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+    }
+    const amounts = [...text.matchAll(/(?:rp\s*)?(\d[\d.,]{2,})/gi)]
+      .map((match) => String(match[1]))
+      .map((value) => Number(value.replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace(',', '.')))
+      .filter((value) => Number.isFinite(value) && value > 0 && value <= 9999999999999.99)
+      .sort((a, b) => b - a);
+    const description = text.split(/\r?\n/).map((line) => line.trim()).find((line) => line.length >= 4)?.slice(0, 1000);
+    ocrSuggestion.value = { date: suggestedDate, amount: amounts[0], description };
+    if (!suggestedDate && !amounts.length && !description) {
+      ocrError.value = 'Teks pada gambar belum dapat dibaca. Isi data secara manual.';
+    }
+  } catch (error) {
+    ocrError.value = error instanceof Error ? `OCR gagal: ${error.message}` : 'OCR gagal. Isi data secara manual.';
+  } finally {
+    if (worker) await worker.terminate();
+    scanning.value = false;
+  }
+};
+
+const applyOcrSuggestion = () => {
+  if (!ocrSuggestion.value) return;
+  if (ocrSuggestion.value.date) form.value.transaction_date = ocrSuggestion.value.date;
+  if (ocrSuggestion.value.amount) form.value.amount = ocrSuggestion.value.amount;
+  if (ocrSuggestion.value.description) form.value.description = ocrSuggestion.value.description;
+};
+
 const handleSubmit = () => {
   emit('success', {
     ...form.value,
     id: props.initialData?.id,
     payment_method: form.value.payment_method || null,
     reference_number: form.value.reference_number.trim() || null,
+    evidence_files: [...evidenceFiles.value],
   });
 };
 </script>

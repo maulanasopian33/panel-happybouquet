@@ -115,10 +115,23 @@
                     {{ transaction.type === 'credit' ? 'Masuk' : 'Keluar' }}
                   </span>
                   <p class="mt-1 text-xs text-slate-500">{{ categoryLabel(transaction.category) }}</p>
+                  <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="transaction.tax_review_status === 'reviewed' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'">
+                    {{ transaction.tax_review_status === 'reviewed' ? 'Pajak ditinjau' : 'Tinjau klasifikasi' }}
+                  </span>
                 </td>
                 <td class="px-5 py-4 text-sm text-slate-700">
                   <p>{{ transaction.fundAccount?.name || fundName(transaction.fund_account_id) }}</p>
                   <p class="mt-1 text-xs text-slate-500">{{ transaction.reference_number || referenceLabel(transaction) }}</p>
+                  <div v-if="transaction.evidence?.length" class="mt-2 space-y-1">
+                    <div v-for="evidence in transaction.evidence" :key="evidence.id" class="flex items-center gap-1">
+                      <button type="button" class="max-w-40 truncate text-left text-xs font-medium text-rose-800 underline decoration-rose-300 underline-offset-2 hover:text-rose-950" @click="downloadTransactionEvidence(evidence)">
+                        {{ evidence.original_name }}
+                      </button>
+                      <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-800" :aria-label="`Arsipkan bukti ${evidence.original_name}`" @click="archiveTransactionEvidence(evidence.id)">
+                        <Trash2 class="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
                 </td>
                 <td class="max-w-xs px-5 py-4 text-sm text-slate-700">
                   <p class="line-clamp-2">{{ transaction.description || 'Tanpa catatan' }}</p>
@@ -159,6 +172,16 @@
                 <p>{{ categoryLabel(transaction.category) }}</p>
                 <p v-if="transaction.reference_number" class="mt-1">Bukti: {{ transaction.reference_number }}</p>
                 <p v-if="transaction.reversal_of_id" class="mt-1 text-amber-700">Pembalikan #{{ transaction.reversal_of_id }}</p>
+                <div v-if="transaction.evidence?.length" class="mt-2 space-y-1">
+                  <div v-for="evidence in transaction.evidence" :key="evidence.id" class="flex items-center gap-1">
+                    <button type="button" class="max-w-40 truncate text-left font-medium text-rose-800 underline underline-offset-2" @click="downloadTransactionEvidence(evidence)">
+                      {{ evidence.original_name }}
+                    </button>
+                    <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded text-slate-500 hover:bg-rose-50 hover:text-rose-800" :aria-label="`Arsipkan bukti ${evidence.original_name}`" @click="archiveTransactionEvidence(evidence.id)">
+                      <Trash2 class="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
               </div>
               <p class="whitespace-nowrap text-sm font-bold tabular-nums" :class="transaction.type === 'credit' ? 'text-emerald-700' : 'text-rose-700'">
                 {{ transaction.type === 'credit' ? '+' : '−' }} {{ formatMoney(transaction.amount) }}
@@ -214,15 +237,16 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
-import { Filter, Loader2, Pencil, Plus, RefreshCw, RotateCcw, Search, Undo2, Wallet } from 'lucide-vue-next';
+import { Filter, Loader2, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2, Undo2, Wallet } from 'lucide-vue-next';
 import { useFinance } from '@/composables/useFinance';
 import { useToast } from '@/composables/useToast';
 import TransactionFormModal from '@/components/finance/TransactionFormModal.vue';
 import type { FinanceTransaction, FinanceTransactionFilters, FundAccount, TransactionType } from '@/types/finance';
+import type { FinancialEvidence } from '@/types/finance';
 
 const {
   funds, transactions, loading, error, totalTransactions,
-  fetchFundsSummary, fetchTransactions, createTransaction, updateTransaction, deleteTransaction,
+  fetchFundsSummary, fetchTransactions, createTransaction, updateTransaction, deleteTransaction, uploadEvidence, downloadEvidence, deleteEvidence,
 } = useFinance();
 const toast = useToast();
 const fundError = ref('');
@@ -376,6 +400,7 @@ const saveTransaction = async (data: {
   category: string;
   payment_method: string | null;
   reference_number: string | null;
+  evidence_files: File[];
 }) => {
   try {
     const payload = {
@@ -387,18 +412,27 @@ const saveTransaction = async (data: {
       payment_method: data.payment_method,
       reference_number: data.reference_number,
     };
+    let transactionId = data.id;
     if (data.id) {
       await updateTransaction(data.id, payload);
       toast.success('Transaksi berhasil diperbarui.');
     } else {
-      await createTransaction({
+      const created = await createTransaction({
         ...payload,
         fund_account_id: data.fund_account_id,
         amount: data.amount,
         type: data.type,
         description: data.description,
       });
+      transactionId = created.id;
       toast.success('Transaksi berhasil dicatat.');
+    }
+    if (transactionId && data.evidence_files.length) {
+      const uploads = await Promise.allSettled(data.evidence_files.map((file) => uploadEvidence(transactionId!, file)));
+      const failedUploads = uploads.filter((result) => result.status === 'rejected').length;
+      if (failedUploads) {
+        toast.error(`Transaksi tersimpan, tetapi ${failedUploads} bukti gagal diunggah. Buka kembali transaksi dan coba unggah ulang.`);
+      }
     }
     closeTransactionModal();
     await refreshFunds();
@@ -450,6 +484,31 @@ const confirmReversal = async () => {
     await loadTransactions(page.value);
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'Pembalikan transaksi gagal.');
+  }
+};
+
+const downloadTransactionEvidence = async (evidence: FinancialEvidence) => {
+  try {
+    const blob = await downloadEvidence(evidence.id);
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = evidence.original_name;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Bukti transaksi gagal diunduh.');
+  }
+};
+
+const archiveTransactionEvidence = async (id: number) => {
+  if (!window.confirm('Arsipkan bukti ini? Bukti tidak akan tampil lagi pada transaksi.')) return;
+  try {
+    await deleteEvidence(id);
+    toast.success('Bukti berhasil diarsipkan.');
+    await loadTransactions(page.value);
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Bukti gagal diarsipkan.');
   }
 };
 </script>

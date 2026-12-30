@@ -1,7 +1,14 @@
 import { ref } from 'vue';
-import { apiJson } from '@/lib/apiFetch';
+import { apiFetch, apiJson } from '@/lib/apiFetch';
 import type {
+  AnnualTaxReport,
   CashFlowReport,
+  FinancialBankImport,
+  FinancialBankStatementLine,
+  FinancialEvidence,
+  FinancialPeriodClose,
+  FinancialTaxMapping,
+  FinancialTaxProfile,
   FinanceSummary,
   FinanceTransaction,
   FinanceTransactionFilters,
@@ -231,6 +238,128 @@ export function useFinance() {
     }
   };
 
+  const fetchTaxProfile = async (year: number) => responseData<FinancialTaxProfile | null>(
+    await apiJson(`/financial/tax-preparation/${year}/profile`)
+  );
+
+  const saveTaxProfile = async (year: number, profile: Record<string, unknown>) => responseData<FinancialTaxProfile>(
+    await apiJson(`/financial/tax-preparation/${year}/profile`, {
+      method: 'PUT',
+      body: JSON.stringify(profile),
+    })
+  );
+
+  const fetchTaxMappings = async (year: number) => responseData<FinancialTaxMapping[]>(
+    await apiJson(`/financial/tax-preparation/${year}/mappings`)
+  );
+
+  const saveTaxMapping = async (year: number, mapping: Record<string, unknown>) => responseData<FinancialTaxMapping>(
+    await apiJson(`/financial/tax-preparation/${year}/mappings`, {
+      method: 'PUT',
+      body: JSON.stringify(mapping),
+    })
+  );
+
+  const fetchAnnualTaxReport = async (year: number) => responseData<AnnualTaxReport>(
+    await apiJson(`/financial/tax-preparation/${year}/report`)
+  );
+
+  const reviewTransactionTax = async (transactionId: number, mapping: FinancialTaxMapping) => responseData<FinanceTransaction>(
+    await apiJson(`/financial/transactions/${transactionId}/tax-review`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        tax_mapping_id: mapping.id,
+        tax_label: mapping.tax_label,
+        tax_code: mapping.tax_code,
+        tax_treatment: mapping.tax_treatment,
+      }),
+    })
+  );
+
+  const downloadAnnualTaxReportCsv = async (year: number) => {
+    const response = await apiFetch(`/financial/tax-preparation/${year}/report.csv`);
+    if (!response.ok) return responseData<never>(response);
+    return response.blob();
+  };
+
+  const fetchPeriodCloses = async () => responseData<FinancialPeriodClose[]>(
+    await apiJson('/financial/period-closes')
+  );
+
+  const closeFinancialPeriod = async (period: Record<string, unknown>) => responseData<FinancialPeriodClose>(
+    await apiJson('/financial/period-closes', {
+      method: 'POST',
+      body: JSON.stringify(period),
+    })
+  );
+
+  const reopenFinancialPeriod = async (id: number, reason: string) => responseData<FinancialPeriodClose>(
+    await apiJson(`/financial/period-closes/${id}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    })
+  );
+
+  const fetchBankImports = async () => responseData<FinancialBankImport[]>(
+    await apiJson('/financial/bank-imports')
+  );
+
+  const fetchBankImport = async (id: number) => responseData<FinancialBankImport>(
+    await apiJson(`/financial/bank-imports/${id}`)
+  );
+
+  const uploadBankCsv = async (fundId: number, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiFetch(`/financial/bank-imports/${fundId}`, {
+      method: 'POST',
+      body: formData,
+    });
+    return responseData<FinancialBankImport>(response);
+  };
+
+  const matchBankLine = async (lineId: number, transactionId: number) => responseData<FinancialBankStatementLine>(
+    await apiJson(`/financial/bank-lines/${lineId}/match`, {
+      method: 'POST',
+      body: JSON.stringify({ transaction_id: transactionId }),
+    })
+  );
+
+  const fetchBankLineMatches = async (lineId: number) => responseData<FinanceTransaction[]>(
+    await apiJson(`/financial/bank-lines/${lineId}/matches`)
+  );
+
+  const createTransactionFromBankLine = async (lineId: number, category: string) => responseData<FinanceTransaction>(
+    await apiJson(`/financial/bank-lines/${lineId}/create-transaction`, {
+      method: 'POST',
+      body: JSON.stringify({ category }),
+    })
+  );
+
+  const fetchEvidence = async (transactionId: number) => responseData<FinancialEvidence[]>(
+    await apiJson(`/financial/transactions/${transactionId}/evidence`)
+  );
+
+  const uploadEvidence = async (transactionId: number, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiFetch(`/financial/transactions/${transactionId}/evidence`, {
+      method: 'POST',
+      body: formData,
+    });
+    return responseData<FinancialEvidence>(response);
+  };
+
+  const deleteEvidence = async (id: number) => responseData<FinancialEvidence>(
+    await apiJson(`/financial/evidence/${id}`, { method: 'DELETE' })
+  );
+
+  const downloadEvidence = async (id: number) => {
+    const response = await apiFetch(`/financial/evidence/${id}/download`);
+    if (!response.ok) return responseData<never>(response);
+    return response.blob();
+  };
+
   return {
     funds,
     summary,
@@ -250,6 +379,26 @@ export function useFinance() {
     fetchBalanceSheet,
     createTransaction,
     updateTransaction,
-    deleteTransaction
+    deleteTransaction,
+    fetchTaxProfile,
+    saveTaxProfile,
+    fetchTaxMappings,
+    saveTaxMapping,
+    fetchAnnualTaxReport,
+    reviewTransactionTax,
+    downloadAnnualTaxReportCsv,
+    fetchPeriodCloses,
+    closeFinancialPeriod,
+    reopenFinancialPeriod,
+    fetchBankImports,
+    fetchBankImport,
+    uploadBankCsv,
+    fetchBankLineMatches,
+    matchBankLine,
+    createTransactionFromBankLine,
+    fetchEvidence,
+    uploadEvidence,
+    deleteEvidence,
+    downloadEvidence,
   };
 }
