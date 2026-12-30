@@ -1,10 +1,36 @@
 import { ref } from 'vue';
 import { apiJson } from '@/lib/apiFetch';
+import type {
+  CashFlowReport,
+  FinanceSummary,
+  FinanceTransaction,
+  FinanceTransactionFilters,
+  FinanceTransactionPage,
+  FundAccount,
+  ProductSalesReport,
+} from '@/types/finance';
+
+interface ApiResponse<T> {
+  status: boolean;
+  message?: string;
+  data: T;
+}
+
+const responseData = async <T>(response: Response): Promise<T> => {
+  const result = await response.json() as ApiResponse<T>;
+  if (!response.ok || !result.status) {
+    throw new Error(result.message || 'Permintaan ke server gagal');
+  }
+  return result.data;
+};
+
+const errorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
 
 export function useFinance() {
-  const funds = ref<any[]>([]);
-  const summary = ref<any>(null);
-  const transactions = ref<any[]>([]);
+  const funds = ref<FundAccount[]>([]);
+  const summary = ref<FinanceSummary | null>(null);
+  const transactions = ref<FinanceTransaction[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
   const totalTransactions = ref(0);
@@ -17,32 +43,68 @@ export function useFinance() {
     error.value = null;
     try {
       const response = await apiJson('/reports/summary');
-      const data = await response.json();
-      if (data.status) {
-        summary.value = data.data;
-        funds.value = Object.values(data.data.fund_accounts || {});
-      }
+      const data = await responseData<FinanceSummary>(response);
+      summary.value = data;
+      funds.value = Object.values(data.fund_accounts || {});
     } catch (err) {
-      console.error('Error fetching global financial summary:', err);
-      error.value = 'Gagal memuat ringkasan keuangan';
+      console.error('Gagal memuat ringkasan keuangan:', err);
+      error.value = errorMessage(err, 'Gagal memuat ringkasan keuangan');
     } finally {
       loading.value = false;
     }
   };
 
-  const fetchTransactions = async (fundId: number, page = 1, limit = 20) => {
+  const fetchTransactions = async (filters: FinanceTransactionFilters = {}) => {
     loading.value = true;
     error.value = null;
     try {
-      const response = await apiJson(`/financial/funds/${fundId}/transactions?page=${page}&limit=${limit}`);
-      const data = await response.json();
-      if (data.status) {
-        transactions.value = data.data.transactions;
-        totalTransactions.value = data.data.total;
-      }
+      const query = new URLSearchParams();
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          query.set(key, String(value));
+        }
+      });
+      const response = await apiJson(`/financial/transactions?${query.toString()}`);
+      const data = await responseData<FinanceTransactionPage>(response);
+      transactions.value = data.transactions;
+      totalTransactions.value = data.total;
+      return data;
     } catch (err) {
-      console.error('Error fetching transactions:', err);
-      error.value = 'Gagal memuat transaksi';
+      console.error('Gagal memuat transaksi:', err);
+      error.value = errorMessage(err, 'Gagal memuat transaksi');
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const fetchCashFlowReport = async (from: string, to: string) => {
+    loading.value = true;
+    error.value = null;
+    try {
+      const query = new URLSearchParams({ from, to });
+      const response = await apiJson(`/financial/cash-flow?${query.toString()}`);
+      return await responseData<CashFlowReport>(response);
+    } catch (err) {
+      console.error('Gagal memuat laporan arus kas:', err);
+      error.value = errorMessage(err, 'Gagal memuat laporan arus kas');
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const fetchProductSalesReport = async (from: string, to: string, limit = 20) => {
+    loading.value = true;
+    error.value = null;
+    try {
+      const query = new URLSearchParams({ from, to, limit: String(limit) });
+      const response = await apiJson(`/reports/products?${query.toString()}`);
+      return await responseData<ProductSalesReport>(response);
+    } catch (err) {
+      console.error('Gagal memuat laporan penjualan produk:', err);
+      error.value = errorMessage(err, 'Gagal memuat laporan penjualan produk');
+      throw err;
     } finally {
       loading.value = false;
     }
@@ -66,9 +128,9 @@ export function useFinance() {
       currentProfitPage.value = page;
 
       return data.data;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching orders profit list:', err);
-      error.value = err.message || 'Gagal memuat daftar profit';
+      error.value = errorMessage(err, 'Gagal memuat daftar profit');
       throw err;
     } finally {
       loading.value = false;
@@ -83,9 +145,9 @@ export function useFinance() {
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
       return data.data;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching order financial report:', err);
-      error.value = err.message || 'Gagal memuat laporan keuangan';
+      error.value = errorMessage(err, 'Gagal memuat laporan keuangan');
       throw err;
     } finally {
       loading.value = false;
@@ -100,16 +162,21 @@ export function useFinance() {
       const data = await response.json();
       if (!data.status) throw new Error(data.message);
       return data.data;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error fetching balance sheet:', err);
-      error.value = err.message || 'Gagal memuat neraca';
+      error.value = errorMessage(err, 'Gagal memuat neraca');
       throw err;
     } finally {
       loading.value = false;
     }
   };
 
-  const createTransaction = async (data: any) => {
+  const createTransaction = async (data: Partial<FinanceTransaction> & {
+    fund_account_id: number;
+    amount: number;
+    type: 'credit' | 'debit';
+    description: string;
+  }) => {
     loading.value = true;
     error.value = null;
     try {
@@ -117,19 +184,17 @@ export function useFinance() {
         method: 'POST',
         body: JSON.stringify(data)
       });
-      const resData = await response.json();
-      if (!resData.status) throw new Error(resData.message);
-      return resData.data;
-    } catch (err: any) {
+      return await responseData<FinanceTransaction>(response);
+    } catch (err) {
       console.error('Error creating transaction:', err);
-      error.value = err.message || 'Gagal membuat transaksi';
+      error.value = errorMessage(err, 'Gagal membuat transaksi');
       throw err;
     } finally {
       loading.value = false;
     }
   };
 
-  const updateTransaction = async (id: number, data: any) => {
+  const updateTransaction = async (id: number, data: Partial<FinanceTransaction>) => {
     loading.value = true;
     error.value = null;
     try {
@@ -137,31 +202,29 @@ export function useFinance() {
         method: 'PATCH',
         body: JSON.stringify(data)
       });
-      const resData = await response.json();
-      if (!resData.status) throw new Error(resData.message);
-      return resData.data;
-    } catch (err: any) {
+      return await responseData<FinanceTransaction>(response);
+    } catch (err) {
       console.error('Error updating transaction:', err);
-      error.value = err.message || 'Gagal mengupdate transaksi';
+      error.value = errorMessage(err, 'Gagal mengupdate transaksi');
       throw err;
     } finally {
       loading.value = false;
     }
   };
 
-  const deleteTransaction = async (id: number) => {
+  const deleteTransaction = async (id: number, reason?: string) => {
     loading.value = true;
     error.value = null;
     try {
       const response = await apiJson(`/financial/transactions/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        body: JSON.stringify({ reason }),
       });
-      const resData = await response.json();
-      if (!resData.status) throw new Error(resData.message);
+      await responseData<FinanceTransaction>(response);
       return true;
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error deleting transaction:', err);
-      error.value = err.message || 'Gagal menghapus transaksi';
+      error.value = errorMessage(err, 'Gagal menghapus transaksi');
       throw err;
     } finally {
       loading.value = false;
@@ -180,6 +243,8 @@ export function useFinance() {
     currentProfitPage,
     fetchFundsSummary,
     fetchTransactions,
+    fetchCashFlowReport,
+    fetchProductSalesReport,
     fetchOrdersProfitList,
     fetchOrderFinancialReport,
     fetchBalanceSheet,

@@ -29,7 +29,7 @@ const stats = computed(() => {
   return [
     { 
       name: 'Net Profit (Global)', 
-      value: `Rp ${parseInt(summary.value.net_profit || 0).toLocaleString()}`, 
+      value: `Rp ${Number(summary.value.net_profit || 0).toLocaleString()}`,
       change: 'Calculated', 
       changeType: 'increase', 
       icon: DollarSign, 
@@ -45,7 +45,7 @@ const stats = computed(() => {
     },
     { 
       name: 'Total Revenue', 
-      value: `Rp ${parseInt(summary.value.total_revenue || 0).toLocaleString()}`, 
+      value: `Rp ${Number(summary.value.total_revenue || 0).toLocaleString()}`,
       change: 'Gross', 
       changeType: 'increase', 
       icon: TrendingUp, 

@@ -1,6 +1,6 @@
 # PanelHappyBouquet — STATE
 
-Diperbarui: 2026-11-07 | Tahap: **CR-0002 Foto Toko selesai di dev (uji Google nyata & deploy belum); Media Kreator F0–F4 selesai di dev** | Versi dokumen: 1.4
+Diperbarui: 2026-12-31 | Tahap: **CR-0003 Ledger keuangan panel selesai di dev; CR-0002 Foto Toko menunggu uji Google nyata/deploy; Media Kreator F0–F4 selesai di dev** | Versi dokumen: 1.5
 
 > Bukan log. Timpa tiap sesi; riwayat ada di register, changelog, dan git.
 
@@ -19,9 +19,11 @@ Diperbarui: 2026-11-07 | Tahap: **CR-0002 Foto Toko selesai di dev (uji Google n
 - **Panel selesai**: halaman daftar template, form template + preview, daftar project, workspace (foto, unggah, pilih template, generate berurutan, status per template, hasil, preview/unduh/hapus), route admin, sidebar Katalog → Media.
 - **Verifikasi dev**: `api` test `tests/mediaCreator.test.js` 11/11 lulus (±86 s, `--runInBand`) dan unit test render `tests/mediaCreatorRender.test.js` 22/22 lulus (±20 s: 9 posisi, custom clamp, path guard, timeout 504, dimensi PNG, logo hilang); `panel` `npm test` 18/18 lulus dan `npm run build` lulus; smoke API nyata (login → upload → template → project → generate) 215 ms untuk 300×300, cleanup bersih.
 - **Dokumen diselaraskan dengan implementasi**: `source_media_id` nullable (SET NULL), kolom `template_ids` JSON, ganti foto sumber menghapus output lama (BR-11), path migrasi `migrations/`, jumlah endpoint 12 + 6 route panel.
+- **CR-0003 Ledger Keuangan selesai di dev**: panel menampilkan arus kas per periode, rincian kategori, saldo pos dana, dan penjualan per produk; buku kas mendukung filter/pagination, metadata transaksi, serta pembalikan dengan alasan. PDF menyatakan bukan dokumen SPT final. Verifikasi panel: 34/34 test lulus dan build lulus.
 
 ## Keputusan
 - 2026-11-07: Foto Toko (CR-0002) memakai bytes upload (`startUpload` → upload → `create` dataRef) untuk Media Library/file; URL publik tetap sebagai mode lanjutan. Paging/filter/sort dihitung di server dari data lengkap + cache 10 menit.
+- 2026-12-31: Dashboard keuangan panel memisahkan arus kas rentang tanggal dari akumulasi laba historis dan memberi batasan bahwa laporan bukan SPT final atau neraca tervalidasi.
 - 2026-11-06: Media Kreator memakai pipeline app-docs; dokumen fitur disimpan di repo panel, kontrak API tetap milik repo `api`.
 - 2026-11-06: Generate per template (bukan batch satu request) untuk aman di Passenger/shared hosting.
 - 2026-11-06: Output dicatat sebagai baris `Media` agar muncul di Media Library dan bisa dipakai modul lain.

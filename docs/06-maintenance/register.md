@@ -4,6 +4,7 @@
 |---|---|---|---|---|---|
 | CR-0001 | Fitur baru | Media Kreator: template watermark + project + generate PNG multi-rasio | Selesai (F0–F4; F5 deploy menyusul) | 2026-11-06 | brief, prd-developer, prd-ai-agent, prd-design, architecture, database-schema, api-spec, security, roadmap, test-plan, deployment |
 | CR-0002 | Fitur baru | Foto Toko: upload 3 sumber (Media Library/file/URL) + paging & filter galeri + detail/edit kategori | Selesai dev (uji Google nyata belum) | 2026-11-07 | `01-product/prd-google-business-photos.md`, STATE |
+| CR-0003 | Fitur baru | Ledger keuangan panel: arus kas periode, filter buku kas, analisis produk, pembalikan beralasan | Selesai dev (deploy menyusul) | 2026-12-31 | `tasks/specs/financial-ledger-panel.md`, STATE |
 
 ## CR-0001 — Media Kreator
 - **Masalah:** pembuatan materi promosi produk masih manual di aplikasi eksternal, watermark tidak konsisten, hasil tidak terdokumentasi.
@@ -27,3 +28,11 @@
 - **Verifikasi (2026-11-07):** `api` test media 12/12 + `node --check`; `panel` 30/30 test + `npm run build` lulus.
 - **Perbaikan (2026-11-07):** guard path Media Library diperluas ke `public/uploads` (output Media Kreator sebelumnya ditolak "Path media tidak valid"); pratinjau upload & gambar modal detail diperkecil.
 - **Status:** selesai di dev; belum diuji ke lokasi Google nyata dan belum deploy.
+
+## CR-0003 — Ledger Keuangan Panel
+- **Masalah:** halaman keuangan masih memakai label/angka lama, tidak menampilkan laporan kas dan penjualan produk berdasarkan periode, serta memberi kesan neraca sebagai laporan tervalidasi.
+- **Perubahan:** ringkasan periode kas dengan kategori dan saldo pos dana, analisis produk, buku kas terfilter/paginated, form metadata transaksi, pembalikan dengan alasan, dan ekspor PDF pendukung dengan disclaimer pajak.
+- **Dampak:** panel — pembaruan composable, tipe, halaman ringkasan/buku kas, form modal, dan test; tidak menambah dependensi atau migrasi.
+- **Tidak berubah:** API, storefront, routes yang sudah ada, maupun data historis transaksi.
+- **Verifikasi (2026-12-31):** `npm test` 33/33 lulus; `npm run build` lulus.
+- **Batasan:** PDF dan ringkasan adalah alat bantu operasional; klasifikasi dan kewajiban SPT harus divalidasi bersama petugas pajak/konsultan.

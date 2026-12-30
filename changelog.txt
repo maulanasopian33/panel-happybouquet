@@ -1,6 +1,17 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+27. LEDGER KEUANGAN PANEL — ARUS KAS, PENJUALAN PRODUK, DAN PEMBALIKAN:
+    - Ringkasan `/financial` kini memfilter arus kas inklusif per periode, menampilkan kategori, saldo pos dana, penjualan per produk, dan memisahkan akumulasi laba historis.
+    - Buku kas `/financial/ledger` mendukung filter tanggal/pos/arah/kategori/pencarian, pagination, kartu mobile, edit metadata, dan pembalikan beralasan tanpa menghapus riwayat.
+    - Form transaksi mencatat tanggal, kategori, metode pembayaran, nomor bukti, dan deskripsi; ekspor PDF diberi penjelasan bahwa laporan bukan dokumen SPT final.
+    - Verifikasi: 34/34 test panel lulus; `npm run build` lulus.
+
+Timestamp: 2026-12-31 03:58:17 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 26. Editor SEO khusus dengan pratinjau dan reset terpisah, kontrol indeks, verifikasi, kebijakan GPTBot, area, koordinat dan jam operasional.
 
 Timestamp: 2026-12-31 02:35:29 WIB
