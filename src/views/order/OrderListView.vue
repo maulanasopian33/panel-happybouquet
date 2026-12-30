@@ -22,7 +22,7 @@
         <input 
           v-model="searchQuery" 
           type="text" 
-          placeholder="Search Order ID or Customer..." 
+          placeholder="Cari nomor atau nama" 
           class="w-full pl-11 pr-4 py-2.5 bg-white/50 border border-slate-200/60 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-4 focus:ring-rose-500/10 focus:border-rose-400 transition-all font-medium text-sm"
         >
       </div>
@@ -30,7 +30,7 @@
       <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
         <!-- Channel Filter (T13: Multi-Channel Order Filtering) -->
         <select 
-          v-model="filterChannel" 
+          aria-label="Kanal" v-model="filterChannel" 
           class="px-3.5 py-2.5 bg-white/80 border border-slate-200/60 text-slate-800 rounded-xl text-xs font-bold focus:outline-none focus:ring-4 focus:ring-rose-500/10 focus:border-rose-400 transition-all cursor-pointer shadow-xs"
         >
           <option value="all">Semua Channel</option>
@@ -43,21 +43,21 @@
         </select>
 
         <!-- Status Filter Pills -->
-        <div class="flex items-center space-x-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-hide">
+        <div class="flex flex-wrap items-center gap-2 pb-1 md:pb-0 scrollbar-hide">
            <button 
-              v-for="status in ['all', 'pending', 'confirmed', 'in_production', 'completed', 'cancelled']" 
+              v-for="(label, status) in queues" 
               :key="status"
               @click="filterStatus = status"
               class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all focus:outline-none"
               :class="filterStatus === status ? 'bg-linear-to-r from-slate-800 to-slate-900 text-white shadow-xs' : 'bg-white/50 text-slate-600 hover:bg-white border border-slate-200/60 hover:shadow-soft'"
            >
-              {{ status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ') }}
+              {{ label }}
            </button>
         </div>
       </div>
     </div>
 
-    <!-- Order List -->
+    <p v-if="error" role="alert">{{ error }}</p>
     <div class="glass rounded-3xl overflow-hidden border border-white/60 shadow-soft">
       <!-- Loading State -->
       <div v-if="loading" class="p-24 flex flex-col items-center justify-center">
@@ -66,7 +66,7 @@
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="filteredOrders.length === 0" class="p-24 text-center">
+      <div v-else-if="orders.length === 0" class="p-24 text-center">
         <div class="w-20 h-20 bg-linear-to-br from-rose-50 to-pink-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm border border-rose-100/50">
           <ShoppingBag class="w-10 h-10 text-rose-300" />
         </div>
@@ -89,7 +89,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 bg-white/20">
-            <tr v-for="order in filteredOrders" :key="order.id" class="hover:bg-white/60 transition-colors group">
+            <tr v-for="order in orders" :key="order.id" class="hover:bg-white/60 transition-colors group">
               <td class="py-4 px-6">
                  <span class="font-bold text-slate-900 group-hover:text-rose-600 transition-colors">{{ order.order_code }}</span>
                  <p class="text-[10px] font-bold tracking-wider text-slate-400 mt-1">{{ new Date(order.createdAt).toLocaleDateString('id-ID') }}</p>
@@ -138,17 +138,22 @@
         </table>
       </div>
     </div>
+    <nav class="flex gap-4 items-center justify-center">
+      <button :disabled="loading || page === 1" class="disabled:opacity-50 p-3" @click="loadPage(page-1)">Sebelumnya</button>
+      <span>{{ page }} / {{ Math.max(1, Math.ceil(totalOrders/20)) }} · {{ totalOrders }} pesanan</span>
+      <button :disabled="loading || page*20 >= totalOrders" class="disabled:opacity-50 p-3" @click="loadPage(page+1)">Berikutnya</button>
+    </nav>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import { useOrder } from '@/composables/useOrder';
 import { 
   Plus, Search, ShoppingBag, Loader2, ChevronRight 
 } from 'lucide-vue-next';
 
-const { orders, loading, fetchOrders } = useOrder();
+const { orders, totalOrders, error, loading, fetchOrders } = useOrder();
 
 onMounted(() => {
    fetchOrders();
@@ -184,27 +189,17 @@ const channelIcons: Record<string, string> = {
     Reseller: '🤝'
 };
 
-const filteredOrders = computed(() => {
-  return orders.value.filter(order => {
-    // Channel Filter
-    if (filterChannel.value !== 'all') {
-      const ch = (order.channel || 'Direct').toLowerCase();
-      if (ch !== filterChannel.value.toLowerCase()) return false;
-    }
-
-    // Status Filter
-    if (filterStatus.value !== 'all' && order.status !== filterStatus.value) return false;
-    
-    // Search Filter
-    if (searchQuery.value) {
-      const q = searchQuery.value.toLowerCase();
-      if (order.order_code && order.order_code.toLowerCase().includes(q)) return true;
-      const custName = (order.customer_name || (order.customer ? order.customer.name : '')).toLowerCase();
-      if (custName.includes(q)) return true;
-      return false;
-    }
-    
-    return true;
-  });
-});
+const queues = {
+  all: 'Semua', pending: 'Menunggu konfirmasi', partial: 'Perlu pelunasan', today: 'Kirim hari ini',
+  expiring: 'Sisa ≤ 1 jam', confirmed: 'Terkonfirmasi', in_production: 'Dibuat', completed: 'Selesai', cancelled: 'Batal'
+}
+const page = ref(1)
+function loadPage(n: number) {
+  page.value = n
+  fetchOrders(n, 20, { q: searchQuery.value.trim(), status: filterStatus.value, channel: filterChannel.value })
+}
+watch([searchQuery, filterStatus, filterChannel], (_, __, cleanup) => {
+  const timer = setTimeout(() => loadPage(1), 250)
+  cleanup(() => clearTimeout(timer))
+})
 </script>

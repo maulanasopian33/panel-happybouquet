@@ -62,7 +62,12 @@ const router = createRouter({
           component: () => import('../views/order/OrderFormView.vue'),
         },
         {
-          path: '/orders/:id',
+          path: '/orders/:id(HB-[0-9]{6}-[0-9]{4})',
+          name: 'public-order',
+          component: () => import('../views/order/PublicOrderDetail.vue'),
+        },
+        {
+          path: '/orders/:id([0-9]+)',
           name: 'order-detail',
           component: () => import('../views/order/OrderDetailView.vue'),
         },

@@ -7,21 +7,26 @@ export function useOrder() {
   const error = ref<string | null>(null);
   const totalOrders = ref(0);
 
-  const fetchOrders = async (page = 1, limit = 20) => {
+  let request = 0
+  const fetchOrders = async (page = 1, limit = 20, filters: Record<string,string> = {}) => {
+    const current = ++request
     loading.value = true;
     error.value = null;
     try {
-      const response = await apiJson(`/orders?page=${page}&limit=${limit}`);
+      const response = await apiJson(`/orders?page=${page}&limit=${limit}&${new URLSearchParams(filters)}`);
       const data = await response.json();
+      if (request !== current) return
+      if (!data.status) throw new Error(data.message)
       if (data.status) {
         orders.value = data.data.orders;
         totalOrders.value = data.data.total;
       }
     } catch (err) {
+      if (request !== current) return
       console.error('Failed fetching orders', err);
       error.value = 'Gagal memuat pesanan';
     } finally {
-      loading.value = false;
+      if (request === current) loading.value = false;
     }
   };
 
@@ -123,7 +128,7 @@ export function useOrder() {
     }
   };
 
-  const getOrderById = async (orderId: number) => {
+  const getOrderById = async (orderId: number | string) => {
     loading.value = true;
     error.value = null;
     try {
