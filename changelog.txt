@@ -1,6 +1,16 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+29. REDESAIN VISUAL PANEL ADMIN OBSIDIAN & LOTUS GOLD
+    - Terapkan kanvas ivory, permukaan putih, struktur obsidian, aksen emas kontras AA, tipografi ramah baca, target sentuh, dan komponen dasar konsisten.
+    - Perbarui shell desktop/mobile, akses drawer, halaman login, bahasa Indonesia, dan tema terang awal tanpa font/CDN eksternal.
+    - Verifikasi: npm test dan npm run build lulus.
+
+Timestamp: 2026-12-31 04:52:29 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 28. PUSAT PERSIAPAN SPT DI PANEL KEUANGAN
     - Tambah profil pajak, pemetaan klasifikasi per tahun, checklist tahunan, ekspor PDF/CSV, impor/rekonsiliasi mutasi, dan tutup periode.
     - Buku kas mendukung unduh bukti privat, lampiran transaksi, template cepat, serta OCR gambar di browser sebagai saran yang harus diperiksa.

@@ -1,51 +1,60 @@
 <template>
-  <div class="flex h-screen bg-slate-50 dark:bg-surface-900 text-slate-900 dark:text-slate-200 font-sans selection:bg-rose-500/30">
+  <div class="flex h-screen min-h-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-surface-900 dark:text-slate-200 font-sans selection:bg-primary-500/20">
     <!-- Mobile Sidebar Backdrop -->
     <transition name="fade">
-      <div 
-        v-if="isSidebarOpen" 
-        class="fixed inset-0 bg-black/40 dark:bg-black/70 z-20 lg:hidden backdrop-blur-sm transition-opacity" 
-        @click="toggleSidebar"
-      ></div>
+      <button
+        v-if="isSidebarOpen"
+        type="button"
+        class="fixed inset-0 z-20 bg-black/55 backdrop-blur-sm transition-opacity lg:hidden"
+        aria-label="Tutup menu navigasi"
+        @click="closeSidebar"
+      ></button>
     </transition>
 
     <!-- Sidebar -->
     <aside 
-      class="fixed inset-y-0 left-0 z-30 w-72 bg-slate-900 text-white transform transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:relative lg:inset-0 shadow-2xl lg:shadow-none flex flex-col border-r border-slate-800/50 overflow-hidden"
+      class="fixed inset-y-0 left-0 z-30 flex w-72 transform flex-col overflow-hidden border-r border-slate-200 bg-white text-slate-700 shadow-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-white/[0.08] dark:bg-surface-900 dark:text-slate-200 lg:relative lg:inset-0 lg:translate-x-0 lg:shadow-none"
       :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
     >
-      <!-- Background glow effects -->
-      <div class="absolute -top-24 -left-24 w-48 h-48 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
       <!-- Logo -->
-      <div class="flex items-center justify-center h-20 bg-transparent px-6 border-b border-slate-800/50 relative z-10">
-        <div class="flex items-center space-x-3 w-full">
-             <div class="h-10 w-10 bg-linear-to-br from-rose-500 to-pink-600 rounded-xl flex items-center justify-center shadow-glow-rose">
-                <Flower class="h-6 w-6 text-white" />
+      <div class="relative z-10 flex h-[72px] items-center justify-between border-b border-slate-200 px-5 dark:border-white/[0.08] lg:px-6">
+        <div class="flex min-w-0 items-center gap-3">
+             <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/50 bg-[#181818] shadow-soft">
+                <LotusMark class="h-7 w-8 text-[#f6e291]" />
              </div>
-             <span class="text-xl font-heading font-bold tracking-tight bg-clip-text text-transparent bg-linear-to-r from-white to-slate-300">Happy Bouquet</span>
+             <span class="truncate text-lg font-heading font-bold tracking-tight text-[#181818] dark:text-[#faf8f4]">Happy Bouquet</span>
         </div>
+        <button
+          type="button"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-offset-2 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white lg:hidden"
+          aria-label="Tutup menu navigasi"
+          @click="closeSidebar"
+        >
+          <X class="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
 
       <!-- Nav Links -->
-      <nav class="flex-1 px-4 py-8 space-y-1.5 overflow-y-auto relative z-10 scrollbar-hide">
+      <nav class="relative z-10 flex-1 space-y-2 overflow-y-auto px-3 py-5 scrollbar-hide lg:px-4 lg:py-6" aria-label="Navigasi utama">
         <template v-for="item in filteredNavItems" :key="item.name">
           <!-- Normal Link -->
           <router-link 
             v-if="!item.children"
             :to="item.path || '#'"
-            class="flex items-center px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-300 group relative overflow-hidden"
+            class="group relative flex min-h-12 items-center overflow-hidden rounded-xl border px-3.5 py-3 text-sm font-semibold transition-colors duration-200 sm:px-4"
             :class="$route.path.startsWith(item.path!) && (item.path !== '/' || $route.path === '/')
-              ? 'bg-linear-to-r from-rose-500 to-rose-600 text-white shadow-glow-rose border border-rose-400/20' 
-              : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100 border border-transparent'"
+              ? 'border-[#d4af37]/70 bg-[#181818] text-[#faf8f4] shadow-soft dark:border-[#d4af37]/60 dark:bg-[#2b2a26]'
+              : 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white'"
+            @click="closeSidebar"
           >
             <!-- Active Indicator -->
-            <div v-if="$route.path.startsWith(item.path!) && (item.path !== '/' || $route.path === '/')" class="absolute left-0 top-0 bottom-0 w-1 bg-white rounded-r-full shadow-[0_0_8px_rgba(255,255,255,0.8)]"></div>
+            <div v-if="$route.path.startsWith(item.path!) && (item.path !== '/' || $route.path === '/')" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#f6e291]"></div>
             
             <component 
               :is="item.icon" 
-              class="mr-3.5 h-5 w-5 transition-transform duration-300 transform group-hover:scale-110"
-              :class="$route.path === item.path ? 'text-white' : 'text-slate-500 group-hover:text-rose-400'"
+              class="mr-3.5 h-5 w-5 shrink-0 transition-colors duration-200"
+              :class="$route.path === item.path ? 'text-[#f6e291]' : 'text-slate-500 group-hover:text-[#85600e] dark:group-hover:text-[#f6e291]'"
+              aria-hidden="true"
             />
             <span class="tracking-wide">{{ item.name }}</span>
           </router-link>
@@ -54,20 +63,24 @@
           <div v-else class="space-y-1">
             <button 
               @click="toggleMenu(item.name)"
-              class="w-full flex items-center justify-between px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-300 group hover:bg-slate-800/60 text-slate-400 hover:text-slate-100 border border-transparent focus:outline-none"
-              :class="{'bg-slate-800/40 text-white': openMenus.includes(item.name) || isChildActive(item)}"
+              type="button"
+              class="group flex min-h-12 w-full items-center justify-between rounded-xl border border-transparent px-3.5 py-3 text-sm font-semibold text-slate-600 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-offset-2 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white sm:px-4"
+              :class="{'border-slate-200 bg-slate-100 text-slate-900 dark:border-white/[0.08] dark:bg-surface-800 dark:text-white': openMenus.includes(item.name) || isChildActive(item)}"
+              :aria-expanded="openMenus.includes(item.name)"
             >
               <div class="flex items-center">
                 <component 
                   :is="item.icon" 
-                  class="mr-3.5 h-5 w-5 transition-transform duration-300 transform group-hover:scale-110 text-slate-500 group-hover:text-rose-400"
-                  :class="{'text-rose-400': openMenus.includes(item.name) || isChildActive(item)}"
+                  class="mr-3.5 h-5 w-5 shrink-0 text-slate-500 transition-colors duration-200 group-hover:text-[#85600e] dark:group-hover:text-[#f6e291]"
+                  :class="{'text-[#85600e] dark:text-[#f6e291]': openMenus.includes(item.name) || isChildActive(item)}"
+                  aria-hidden="true"
                 />
                 <span class="tracking-wide">{{ item.name }}</span>
               </div>
               <ChevronDown 
-                class="h-4 w-4 transition-transform duration-300"
+                class="h-4 w-4 transition-transform duration-200"
                 :class="openMenus.includes(item.name) ? 'rotate-180' : ''"
+                aria-hidden="true"
               />
             </button>
             
@@ -78,12 +91,13 @@
                   v-for="child in item.children" 
                   :key="child.path"
                   :to="child.path!"
-                  class="block px-3 py-2.5 text-sm font-medium rounded-lg transition-colors relative"
+                  class="relative flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors"
                   :class="isChildActivePath(child.path)
-                    ? 'text-white bg-slate-800/80 shadow-sm' 
-                    : 'text-slate-500 hover:text-slate-200 hover:bg-slate-800/40'"
+                    ? 'bg-[#fbf5e2] text-[#181818] shadow-sm dark:bg-surface-800 dark:text-[#f6e291]'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white'"
+                  @click="closeSidebar"
                 >
-                  <div v-if="isChildActivePath(child.path)" class="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-rose-500"></div>
+                  <div v-if="isChildActivePath(child.path)" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#d4af37]"></div>
                   {{ child.name }}
                 </router-link>
               </div>
@@ -93,70 +107,90 @@
       </nav>
 
       <!-- User Profile (Bottom) -->
-      <div class="p-5 border-t border-slate-800/50 bg-slate-900/50 relative z-10 backdrop-blur-md">
-          <div class="flex items-center space-x-3 hover:bg-slate-800/50 p-2 rounded-xl transition-colors cursor-pointer" @click="logout">
-              <img class="h-10 w-10 rounded-full border-2 border-slate-700 shadow-sm" :src="`https://ui-avatars.com/api/?name=${user?.name || 'User'}&background=f43f5e&color=fff&bold=true`" alt="User avatar">
-              <div class="min-w-0 flex-1">
-                  <p class="text-sm font-bold text-white truncate font-heading">{{ user?.name || 'User' }}</p>
-                  <p class="text-xs text-slate-400 capitalize">{{ user?.role || 'Member' }}</p>
-              </div>
-              <LogOut class="w-4 h-4 text-slate-500 hover:text-rose-400 transition-colors" />
-          </div>
+      <div class="relative z-10 border-t border-slate-200 p-3 dark:border-white/[0.08] lg:p-4">
+        <button
+          type="button"
+          class="flex min-h-14 w-full items-center gap-3 rounded-xl border border-[#36342f] bg-[#181818] p-2.5 text-left transition-colors hover:bg-[#2b2a26] focus-visible:outline-offset-2"
+          :aria-label="`Keluar dari akun ${user?.name || 'Admin'}`"
+          @click="logout"
+        >
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/50 bg-[#22211e] text-sm font-bold text-[#f6e291]">
+            {{ user?.name?.trim()?.charAt(0)?.toUpperCase() || 'H' }}
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-bold text-[#faf8f4] font-heading">{{ user?.name || 'Admin' }}</span>
+            <span class="block text-xs capitalize text-[#d6d3d1]">{{ user?.role || 'Admin' }}</span>
+          </span>
+          <LogOut class="h-4 w-4 shrink-0 text-[#f6e291]" aria-hidden="true" />
+        </button>
       </div>
     </aside>
 
     <!-- Main Content -->
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-      <!-- Background subtle gradient -->
-      <div class="absolute inset-0 bg-linear-to-br from-slate-50 via-slate-50 to-rose-50/20 dark:from-surface-900 dark:via-surface-900 dark:to-rose-950/10 pointer-events-none -z-10"></div>
+      <div class="pointer-events-none absolute inset-0 -z-10 bg-[#faf8f4] dark:bg-surface-900"></div>
       
       <!-- Header -->
-      <header class="glass z-10 sticky top-0 px-8 h-20 flex items-center justify-between transition-all duration-300">
-        <div class="flex items-center">
-            <button @click="toggleSidebar" class="lg:hidden text-slate-500 dark:text-slate-400 hover:text-rose-500 focus:outline-none p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all mr-3">
-            <Menu class="h-6 w-6" />
+      <header class="glass sticky top-0 z-10 flex h-16 items-center justify-between border-x-0 border-t-0 bg-[#181818] px-3 text-[#faf8f4] transition-colors duration-200 dark:bg-surface-900 sm:h-[72px] sm:px-5 lg:px-8">
+        <div class="flex min-w-0 items-center">
+            <button
+              type="button"
+              @click="toggleSidebar"
+              class="mr-2 inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl text-[#f6e291] transition-colors hover:bg-white/[0.08] focus-visible:outline-offset-2 lg:hidden"
+              :aria-expanded="isSidebarOpen"
+              aria-label="Buka menu navigasi"
+            >
+              <Menu class="h-6 w-6" aria-hidden="true" />
             </button>
             
             <!-- Breadcrumbs or Title -->
-            <div class="hidden sm:flex flex-col">
-                <p class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Application</p>
-                <h1 class="text-2xl font-bold text-slate-900 dark:white font-heading tracking-tight leading-none">
+            <div class="flex min-w-0 flex-col">
+                <p class="hidden text-xs font-bold uppercase tracking-widest text-slate-500 sm:block sm:mb-0.5">HappyBouquet Admin</p>
+                <h1 class="truncate text-lg font-bold leading-tight tracking-tight text-[#faf8f4] font-heading sm:text-xl lg:text-[#181818] dark:lg:text-[#faf8f4]">
                     {{ currentRouteName }}
                 </h1>
             </div>
         </div>
 
         <!-- Header Actions -->
-        <div class="flex items-center space-x-2 sm:space-x-4">
+        <div class="flex items-center gap-1 sm:gap-2">
              <button 
                @click="toggleDark"
-               class="group p-2.5 rounded-full text-slate-500 hover:bg-slate-100 hover:text-amber-500 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-amber-400 relative transition-all duration-200 focus:ring-2 focus:ring-rose-500/20 focus:outline-none"
-               aria-label="Toggle dark mode"
+               type="button"
+               class="group relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl text-[#f6e291] transition-colors duration-200 hover:bg-white/[0.08] focus-visible:outline-offset-2 lg:text-slate-600 lg:hover:bg-slate-100 dark:lg:text-slate-300 dark:lg:hover:bg-white/[0.06]"
+               :aria-label="isDark ? 'Aktifkan tampilan terang' : 'Aktifkan tampilan gelap'"
              >
                <transition name="mode-switch" mode="out-in">
-                 <Moon v-if="!isDark" key="moon" class="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
-                 <Sun v-else key="sun" class="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" />
+                 <Moon v-if="!isDark" key="moon" class="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" aria-hidden="true" />
+                 <Sun v-else key="sun" class="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" aria-hidden="true" />
                </transition>
              </button>
-             <button @click="resetUnread" class="p-2.5 rounded-full text-slate-500 hover:bg-slate-100 hover:text-rose-500 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-rose-400 relative transition-all duration-200 focus:ring-2 focus:ring-rose-500/20 focus:outline-none" aria-label="Notifikasi">
-                <Bell class="h-5 w-5" />
+             <button
+               @click="resetUnread"
+               type="button"
+               class="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl text-[#f6e291] transition-colors duration-200 hover:bg-white/[0.08] focus-visible:outline-offset-2 lg:text-slate-600 lg:hover:bg-slate-100 dark:lg:text-slate-300 dark:lg:hover:bg-white/[0.06]"
+               aria-label="Notifikasi"
+             >
+                <Bell class="h-5 w-5" aria-hidden="true" />
                 <transition name="fade">
-                  <span v-if="unreadCount > 0" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold leading-[18px] rounded-full text-center shadow-[0_0_8px_rgba(244,63,94,0.8)]">
+                  <span v-if="unreadCount > 0" class="absolute right-0 top-0 min-w-[20px] rounded-full border border-white bg-[#9e2a2b] px-1 text-center text-xs font-bold leading-5 text-white shadow-sm">
                     {{ unreadCount > 99 ? '99+' : unreadCount }}
                   </span>
                 </transition>
              </button>
-             <div class="h-8 w-px bg-slate-200 dark:bg-white/10 mx-1 hidden sm:block"></div>
+             <div class="mx-1 hidden h-8 w-px bg-slate-200 dark:bg-white/10 sm:block"></div>
         </div>
       </header>
 
       <!-- Page Content -->
-      <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-8 lg:p-10 relative scroll-smooth">
+      <main class="relative flex-1 overflow-x-hidden overflow-y-auto scroll-smooth p-4 sm:p-6 lg:p-8">
+        <div class="mx-auto w-full max-w-[1280px]">
           <router-view v-slot="{ Component }">
               <transition name="fade" mode="out-in">
                   <component :is="Component" />
               </transition>
           </router-view>
+        </div>
       </main>
     </div>
   </div>
@@ -173,7 +207,6 @@ import {
     Menu, 
     Bell, 
     LogOut,
-    Flower,
     Package,
     ShoppingBag,
     Users,
@@ -187,6 +220,7 @@ import {
     Activity,
     Moon,
     Sun,
+    X,
     MapPin,
     Star,
     Megaphone,
@@ -196,6 +230,7 @@ import {
     PackageSearch,
     Database
   } from 'lucide-vue-next'
+import LotusMark from '@/components/brand/LotusMark.vue'
 
 const isSidebarOpen = ref(false)
 const router = useRouter()
@@ -365,6 +400,10 @@ const currentRouteName = computed(() => {
 
 const toggleSidebar = () => {
   isSidebarOpen.value = !isSidebarOpen.value
+}
+
+const closeSidebar = () => {
+  isSidebarOpen.value = false
 }
 
 const logout = async () => {

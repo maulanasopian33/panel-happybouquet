@@ -1,105 +1,86 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-100 py-12 px-4 sm:px-6 lg:px-8 bg-[url('https://images.unsplash.com/photo-1487035242901-d419a42dcf08?q=80&w=2071&auto=format&fit=crop')] bg-cover bg-center relative">
-    <!-- Overlay -->
-    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm z-0"></div>
-
-    <div class="max-w-md w-full space-y-8 bg-white/90 backdrop-blur-md p-10 rounded-2xl shadow-2xl z-10 animate-slide-up">
-      <div class="text-center">
-        <!-- Logo Placeholder -->
-        <div class="mx-auto h-16 w-16 bg-gradient-to-tr from-rose-500 to-pink-600 rounded-full flex items-center justify-center shadow-lg mb-4">
-             <Flower class="h-8 w-8 text-white" />
+  <main class="flex min-h-screen items-center justify-center bg-[#faf8f4] px-4 py-8 dark:bg-surface-900 sm:px-6">
+    <section class="w-full max-w-md animate-slide-up overflow-hidden rounded-[24px] border border-[#e5dfd3] bg-white shadow-soft dark:border-[#36342f] dark:bg-surface-800">
+      <div class="h-1.5 bg-linear-to-r from-[#181818] via-[#d4af37] to-[#181818]"></div>
+      <div class="space-y-7 p-5 sm:p-8">
+        <div class="text-center">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#d4af37]/50 bg-[#181818] shadow-soft">
+           <LotusMark class="h-8 w-9 text-[#f6e291]" />
         </div>
-        <h2 class="text-3xl font-bold text-gray-900 tracking-tight">
-          Admin Login
-        </h2>
-        <p class="mt-2 text-sm text-gray-600">
-          Sign in to manage Happy Bouquet
+        <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-[#85600e] dark:text-[#f6e291]">HappyBouquet</p>
+        <h1 class="text-2xl font-bold tracking-tight text-[#181818] dark:text-[#faf8f4] sm:text-[28px]">
+          Masuk ke Panel Admin
+        </h1>
+        <p class="mt-2 text-base text-[#57534b] dark:text-[#d6d3d1]">
+          Kelola toko HappyBouquet dengan aman.
+        </p>
+        </div>
+      
+        <form class="space-y-5" @submit.prevent="handleLogin">
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <label for="email-address" class="label">Alamat email</label>
+            <div class="relative">
+              <Mail class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+              <input
+                id="email-address"
+                v-model="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                required
+                class="input input-with-icon"
+                placeholder="nama@email.com"
+              />
+            </div>
+            </div>
+          <div class="space-y-1.5">
+            <label for="password" class="label">Kata sandi</label>
+            <div class="relative">
+              <Lock class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+              <input
+                id="password"
+                v-model="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                class="input input-with-icon"
+                placeholder="Masukkan kata sandi"
+              />
+            </div>
+            </div>
+          </div>
+
+        <p class="text-sm text-slate-600 dark:text-slate-300">
+          Lupa kata sandi? Hubungi administrator toko.
+        </p>
+
+        <button
+          type="submit"
+          :disabled="isLoading"
+          class="group relative inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#36342f] bg-[#181818] px-4 py-3 text-base font-bold text-[#faf8f4] transition-colors hover:bg-[#2b2a26] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <LogIn v-if="!isLoading" class="h-5 w-5 text-[#f6e291]" aria-hidden="true" />
+          <Loader2 v-else class="h-5 w-5 animate-spin text-[#f6e291]" aria-hidden="true" />
+          <span v-if="!isLoading">Masuk</span>
+          <span v-else>Memeriksa akun…</span>
+        </button>
+        </form>
+
+        <p class="border-t border-slate-200 pt-4 text-center text-xs text-slate-600 dark:border-white/[0.08] dark:text-slate-300">
+        Akses hanya untuk staf HappyBouquet yang berwenang.
         </p>
       </div>
-      
-      <form class="mt-8 space-y-6" @submit.prevent="handleLogin">
-        <div class="space-y-4">
-          <div>
-            <label for="email-address" class="sr-only">Email address</label>
-            <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail class="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                    id="email-address"
-                    name="email"
-                    type="email"
-                    v-model="email"
-                    autocomplete="email"
-                    required
-                    class="appearance-none relative block w-full px-3 py-3 pl-10 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-rose-500 focus:border-rose-500 focus:z-10 sm:text-sm transition-colors duration-200 ease-in-out"
-                    placeholder="Email address"
-                />
-            </div>
-          </div>
-          <div>
-            <label for="password" class="sr-only">Password</label>
-            <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Lock class="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                    id="password"
-                    name="password"
-                    type="password"
-                    v-model="password"
-                    autocomplete="current-password"
-                    required
-                    class="appearance-none relative block w-full px-3 py-3 pl-10 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-rose-500 focus:border-rose-500 focus:z-10 sm:text-sm transition-colors duration-200 ease-in-out"
-                    placeholder="Password"
-                />
-            </div>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between">
-          <div class="flex items-center">
-            <input
-              id="remember-me"
-              name="remember-me"
-              type="checkbox"
-              class="h-4 w-4 text-rose-600 focus:ring-rose-500 border-gray-300 rounded"
-            />
-            <label for="remember-me" class="ml-2 block text-sm text-gray-800">
-              Remember me
-            </label>
-          </div>
-
-          <div class="text-sm">
-            <a href="#" class="font-medium text-rose-600 hover:text-rose-500 transition-colors">
-              Forgot your password?
-            </a>
-          </div>
-        </div>
-
-        <div>
-          <button
-            type="submit"
-            :disabled="isLoading"
-            class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 shadow-md transform transition hover:-translate-y-0.5"
-          >
-            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
-              <LogIn v-if="!isLoading" class="h-5 w-5 text-rose-200 group-hover:text-rose-100 transition-colors" />
-              <Loader2 v-else class="h-5 w-5 text-rose-200 animate-spin" />
-            </span>
-            <span v-if="!isLoading">Sign in</span>
-            <span v-else>Signing in...</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Flower, Mail, Lock, LogIn, Loader2 } from 'lucide-vue-next'
+import { Mail, Lock, LogIn, Loader2 } from 'lucide-vue-next'
+import LotusMark from '@/components/brand/LotusMark.vue'
 import { useAuth } from '@/composables/auth/useAuth'
 import { useToast } from '@/composables/useToast'
 
@@ -118,10 +99,10 @@ const handleLogin = async () => {
             password: password.value
         })
         
-        toast.success(`Welcome back, ${data.user.name}!`);
+        toast.success(`Selamat datang, ${data.user.name}!`);
         router.push('/')
     } catch (err: any) {
-        toast.error(err.message || 'Login failed. Please check your credentials.')
+        toast.error(err.message || 'Gagal masuk. Periksa kembali email dan kata sandi.')
     } finally {
         isLoading.value = false
     }

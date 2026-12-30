@@ -8,33 +8,33 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#fff1f2',
-          100: '#ffe4e6',
-          200: '#fecdd3',
-          300: '#fda4af',
-          400: '#fb7185',
-          500: '#f43f5e',
-          600: '#e11d48',
-          700: '#be123c',
-          800: '#9f1239',
-          900: '#881337',
-          950: '#4c0519',
+          50: '#fbf5e2',
+          100: '#f4e9c5',
+          200: '#e9d79d',
+          300: '#d6bd62',
+          400: '#d4af37',
+          500: '#85600e',
+          600: '#6d4e09',
+          700: '#594007',
+          800: '#3f2f08',
+          900: '#22211e',
+          950: '#181818',
         },
         slate: {
             850: '#151f32'
         },
         surface: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          800: '#0f172a',
-          850: '#0c1322',
-          900: '#0a0f1e',
-          950: '#060a14',
+          50: '#faf8f4',
+          100: '#f3efe6',
+          800: '#22211e',
+          850: '#2b2a26',
+          900: '#181818',
+          950: '#10100f',
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        heading: ['Outfit', 'Inter', 'sans-serif'],
+        sans: ['Plus Jakarta Sans', 'Segoe UI', 'system-ui', 'sans-serif'],
+        heading: ['Plus Jakarta Sans', 'Segoe UI', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.03)',

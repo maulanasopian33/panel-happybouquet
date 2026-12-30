@@ -13,8 +13,6 @@ function initTheme() {
   const stored = localStorage.getItem('darkMode');
   if (stored !== null) {
     isDark.value = stored === 'true';
-  } else {
-    isDark.value = window.matchMedia('(prefers-color-scheme: dark)').matches;
   }
   applyTheme(isDark.value);
 }
@@ -40,8 +38,6 @@ export function useDarkMode() {
 if (typeof window !== 'undefined') {
   const stored = localStorage.getItem('darkMode');
   if (stored === 'true') {
-    document.documentElement.classList.add('dark');
-  } else if (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches) {
     document.documentElement.classList.add('dark');
   }
 }

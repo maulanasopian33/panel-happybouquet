@@ -1,6 +1,6 @@
 # PanelHappyBouquet — STATE
 
-Diperbarui: 2026-12-31 | Tahap: **CR-0003 Ledger keuangan panel selesai di dev; CR-0002 Foto Toko menunggu uji Google nyata/deploy; Media Kreator F0–F4 selesai di dev** | Versi dokumen: 1.5
+Diperbarui: 2026-12-31 | Tahap: **CR-0004 Redesign visual panel selesai di dev; CR-0003 ledger keuangan selesai di dev; CR-0002 Foto Toko menunggu uji Google nyata/deploy; Media Kreator F0–F4 selesai di dev** | Versi dokumen: 1.6
 
 > Bukan log. Timpa tiap sesi; riwayat ada di register, changelog, dan git.
 
@@ -12,6 +12,7 @@ Diperbarui: 2026-12-31 | Tahap: **CR-0003 Ledger keuangan panel selesai di dev; 
 5. Aktifkan Media Kreator ke admin lain setelah render produksi terbukti stabil.
 
 ## Posisi sekarang
+- **CR-0004 Redesign Visual Panel selesai di dev**: token ivory/obsidian/lotus gold, gaya kartu/form/tabel, font sistem, target sentuh, fokus terlihat, shell drawer desktop/mobile, login lokal tanpa font/gambar eksternal, dan mode terang default dengan pilihan tema tersimpan. Perilaku route/data tidak berubah.
 - **CR-0002 (Foto Toko) selesai di dev**: panel `/google-business/photos` mendukung upload Media Library/file/URL (bytes via startUpload+upload+create), kategori resmi + deskripsi, validasi foto, galeri per lokasi dengan ringkasan/filter/sort/paging 12–24–48, detail + insight + atribusi, edit kategori (kecuali cover/profil), hapus, refresh cache. API: list/filter/paging server (cache 10 menit, maks 2.500 item), detail, upload multipart, patch kategori, rate limit 10/menit, guard path Media Library. Tanpa migrasi/dependensi baru.
 - **Verifikasi CR-0002**: `api` `tests/googleBusinessMedia.test.js` 12/12 lulus; `panel` 30/30 test lulus + `npm run build` lulus. Uji ke lokasi Google nyata belum.
 - **Perbaikan CR-0002 (2026-11-07)**: guard path diperluas ke `public/uploads` (Media Kreator bisa dipilih), pratinjau upload & gambar modal detail diperkecil.
@@ -22,6 +23,7 @@ Diperbarui: 2026-12-31 | Tahap: **CR-0003 Ledger keuangan panel selesai di dev; 
 - **CR-0003 Ledger Keuangan selesai di dev**: panel menampilkan arus kas per periode, rincian kategori, saldo pos dana, dan penjualan per produk; buku kas mendukung filter/pagination, metadata transaksi, serta pembalikan dengan alasan. PDF menyatakan bukan dokumen SPT final. Verifikasi panel: 34/34 test lulus dan build lulus.
 
 ## Keputusan
+- 2026-12-31: Panel memakai 80/15/5 warm ivory/obsidian/lotus gold, teks emas gelap di permukaan terang, font sistem tanpa CDN, dan tema terang saat preferensi belum disetel.
 - 2026-11-07: Foto Toko (CR-0002) memakai bytes upload (`startUpload` → upload → `create` dataRef) untuk Media Library/file; URL publik tetap sebagai mode lanjutan. Paging/filter/sort dihitung di server dari data lengkap + cache 10 menit.
 - 2026-12-31: Dashboard keuangan panel memisahkan arus kas rentang tanggal dari akumulasi laba historis dan memberi batasan bahwa laporan bukan SPT final atau neraca tervalidasi.
 - 2026-11-06: Media Kreator memakai pipeline app-docs; dokumen fitur disimpan di repo panel, kontrak API tetap milik repo `api`.

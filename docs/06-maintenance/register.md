@@ -5,6 +5,7 @@
 | CR-0001 | Fitur baru | Media Kreator: template watermark + project + generate PNG multi-rasio | Selesai (F0–F4; F5 deploy menyusul) | 2026-11-06 | brief, prd-developer, prd-ai-agent, prd-design, architecture, database-schema, api-spec, security, roadmap, test-plan, deployment |
 | CR-0002 | Fitur baru | Foto Toko: upload 3 sumber (Media Library/file/URL) + paging & filter galeri + detail/edit kategori | Selesai dev (uji Google nyata belum) | 2026-11-07 | `01-product/prd-google-business-photos.md`, STATE |
 | CR-0003 | Fitur baru | Ledger keuangan panel: arus kas periode, filter buku kas, analisis produk, pembalikan beralasan | Selesai dev (deploy menyusul) | 2026-12-31 | `tasks/specs/financial-ledger-panel.md`, STATE |
+| CR-0004 | Redesign | Sistem visual admin Obsidian & Lotus Gold, responsif dan aksesibel | Selesai di dev | 2026-12-31 | `tasks/specs/panel-visual-redesign.md`, STATE |
 
 ## CR-0001 — Media Kreator
 - **Masalah:** pembuatan materi promosi produk masih manual di aplikasi eksternal, watermark tidak konsisten, hasil tidak terdokumentasi.
@@ -36,3 +37,10 @@
 - **Tidak berubah:** API, storefront, routes yang sudah ada, maupun data historis transaksi.
 - **Verifikasi (2026-12-31):** `npm test` 33/33 lulus; `npm run build` lulus.
 - **Batasan:** PDF dan ringkasan adalah alat bantu operasional; klasifikasi dan kewajiban SPT harus divalidasi bersama petugas pajak/konsultan.
+
+## CR-0004 — Redesign Visual Panel Admin
+- **Masalah:** shell dan komponen panel masih dominan slate/rose, font kecil, dan jarak/target sentuh belum konsisten dengan identitas visual HappyBouquet.
+- **Perubahan:** terapkan token warm ivory/putih, obsidian, emas teks kontras AA, tipografi sistem, target sentuh, permukaan kartu/form/tabel, shell desktop/mobile, login Indonesia tanpa gambar eksternal, dan pilihan dark mode yang tetap tersimpan.
+- **Tidak berubah:** route, autentikasi/API, hak akses, alur data, dan logika bisnis.
+- **Spesifikasi:** `tasks/specs/panel-visual-redesign.md`.
+- **Verifikasi:** `npm test` dan `npm run build`; uji visual browser pada login desktop/mobile.
