@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SeoEditor from '@/components/SeoEditor.vue'
 import { ref, computed, onMounted } from 'vue';
 import { useSetting, type StoreSettings } from '@/composables/useSetting';
 import {
@@ -24,6 +25,11 @@ const { settings, loading, saving, error, fetchSettings, saveSettings } = useSet
 const activeTab = ref<'store' | 'shipping' | 'home' | 'cms' | 'seo'>('store');
 const form = ref<Partial<StoreSettings>>({});
 const saved = ref(false);
+const profile = ref<any>({days:[]})
+const areas = ref('')
+const days = {Monday:'Senin',Tuesday:'Selasa',Wednesday:'Rabu',Thursday:'Kamis',Friday:'Jumat',Saturday:'Sabtu',Sunday:'Minggu'}
+const pages = {home:'Beranda',products:'Katalog',about:'Tentang',contact:'Kontak',faq:'FAQ',promo:'Promo',shipping:'Pengiriman',terms:'Ketentuan',privacy:'Privasi',returns:'Pengembalian',blog:'Blog',links:'Tautan',tracking:'Pelacakan',checkout:'Checkout',account:'Akun',wishlist:'Favorit',maintenance:'Pemeliharaan'}
+const pageKey = ref<keyof typeof pages>('home')
 
 // Helper Parse JSON aman
 function safeParse<T>(val: any, fallback: T): T {
@@ -53,7 +59,9 @@ function addMethod() {
 }
 onMounted(async () => {
     await fetchSettings();
-    form.value = { ...settings.value };
+    form.value = { seo_training:'allow',seo_robots_directive:'index, follow', ...settings.value };
+    Object.assign(profile.value, safeParse(settings.value.seo_profile, {}))
+    areas.value = (profile.value.areas || []).join(', ')
     const delivery = safeParse<any>(settings.value.delivery_rules, {})
     Object.assign(rules.value, delivery)
     holidays.value = (delivery.holidays || []).join(', ')
@@ -119,6 +127,12 @@ const descCharCount = computed(() => (form.value.seo_meta_description || '').len
 const handleSave = async () => {
     saved.value = false;
     try {
+        if (activeTab.value === 'seo') {
+          form.value.seo_profile = JSON.stringify({
+            ...Object.fromEntries(Object.entries(profile.value).filter(([,value])=>value!=='')),
+            areas:areas.value.split(',').map(s=>s.trim()).filter(Boolean),
+          })
+        }
         const editable = Object.entries(form.value).filter(([key]) => activeTab.value === 'seo'
           ? key.startsWith('seo_') : storeFields.some(f=>f.key===key))
         const payload: Partial<StoreSettings> = activeTab.value === 'shipping' ? {
@@ -651,6 +665,41 @@ const handleSave = async () => {
 
             <!-- ==================== TAB 5: OPTIMASI SEO & AI SEARCH ==================== -->
             <div v-if="activeTab === 'seo'" class="space-y-6">
+                <section class="bg-white rounded-xl p-5 grid gap-4 seo-fields">
+                    <h2 class="font-bold text-lg">SEO per halaman</h2>
+                    <label>Halaman
+                      <select v-model="pageKey"><option v-for="(label,key) in pages" :key="key" :value="key">{{ label }}</option></select>
+                    </label>
+                    <SeoEditor scope="page" :target="pageKey" :fallback="pages[pageKey]" :description="form.seo_meta_description" />
+                    <h2 class="font-bold text-lg">Pengaturan global dan crawler</h2>
+                    <label>Pola judul <input v-model="form.seo_title_pattern" placeholder="{title} — {brand}" /></label>
+                    <label>Kata kunci <input v-model="form.seo_meta_keywords" /></label>
+                    <label>Kode verifikasi Google <input v-model="form.seo_google_verification" /></label>
+                    <label>Kode verifikasi Bing <input v-model="form.seo_bing_verification" /></label>
+                    <label>Indeks situs
+                      <select v-model="form.seo_robots_directive">
+                        <option>index, follow</option><option>noindex, follow</option><option>noindex, nofollow</option>
+                      </select>
+                    </label>
+                    <label>Pelatihan GPTBot
+                      <select v-model="form.seo_training"><option value="allow">Izinkan</option><option value="disallow">Tolak</option></select>
+                    </label>
+                    <label>Ringkasan untuk llms.txt <textarea v-model="form.seo_llms_summary" maxlength="5000" /></label>
+                    <h2 class="font-bold text-lg">Profil toko dan area layanan</h2>
+                    <p>Isi sesuai lokasi yang diverifikasi. Alamat lengkap dan kontak mengikuti tab toko.</p>
+                    <label>Kota atau kabupaten <input v-model="profile.locality" /></label>
+                    <label>Provinsi <input v-model="profile.province" /></label>
+                    <label>Kode pos <input v-model="profile.postal_code" /></label>
+                    <label>Lintang <input v-model.number="profile.latitude" type="number" step="any" min="-90" max="90" /></label>
+                    <label>Bujur <input v-model.number="profile.longitude" type="number" step="any" min="-180" max="180" /></label>
+                    <label>URL peta HTTPS <input v-model="profile.maps" /></label>
+                    <label>Area layanan, pisahkan dengan koma <input v-model="areas" /></label>
+                    <div class="flex flex-wrap gap-3">
+                      <label v-for="(day,k) in days" :key="k"><input v-model="profile.days" type="checkbox" :value="k" /> {{ day }}</label>
+                    </div>
+                    <label>Buka WIB <input type="time" v-model="profile.opens" /></label>
+                    <label>Tutup WIB <input type="time" v-model="profile.closes" /></label>
+                </section>
                 <!-- Meta SEO -->
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-6">
                     <div>
@@ -769,3 +818,9 @@ const handleSave = async () => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.seo-fields input:not([type="checkbox"]), .seo-fields select, .seo-fields textarea {
+  display:block;width:100%;padding:.6rem;border:1px solid #94a3b8;border-radius:.6rem;
+}
+</style>

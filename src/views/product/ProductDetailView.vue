@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SeoEditor from '@/components/SeoEditor.vue'
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useProduct } from '@/composables/useProduct';
@@ -416,6 +417,7 @@ onMounted(async () => {
 
       <!-- Content -->
       <div v-else-if="product">
+        <SeoEditor scope="product" :target="product.id" :fallback="product.name" :description="product.description || ''" />
         <!-- Tabs -->
         <div class="flex gap-0.5 sm:gap-1 p-0.5 sm:p-1 bg-gray-100 rounded-lg sm:rounded-xl w-full sm:w-fit mb-4 sm:mb-6 overflow-x-auto">
           <button

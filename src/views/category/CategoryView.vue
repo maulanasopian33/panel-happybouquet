@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SeoEditor from '@/components/SeoEditor.vue'
 import { ref, onMounted, computed } from 'vue';
 import { useCategory } from '@/composables/useCategory';
 import type { Category } from '@/types/category';
@@ -184,12 +185,13 @@ const getIconComponent = (iconName: string) => {
 
         <!-- simple Modal -->
         <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl">
+            <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
                 <h2 class="text-xl font-bold text-gray-900 mb-6">
                     {{ isEditing ? 'Edit Category' : 'New Category' }}
                 </h2>
                 
                 <div class="space-y-4">
+                    <SeoEditor v-if="isEditing && selectedCategoryId" scope="category" :target="selectedCategoryId" :fallback="form.name" />
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-1">Category Name</label>
                         <input 
