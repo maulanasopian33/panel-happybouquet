@@ -1,6 +1,16 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+32. INVOICE DAN TRACKING ORDER PUBLIK/MANUAL
+    - Daftar invoice menyediakan PDF tersimpan untuk order reguler dan online dengan status belum lunas, DP/sebagian, lunas, atau refund.
+    - Detail order menampilkan tahap pengerjaan dan aksi berikut yang tersedia; detail order online memiliki akses invoice.
+    - Verifikasi perubahan terarah: InvoiceListView 3/3 test lulus; build panel sebelumnya lulus.
+
+Timestamp: 2026-12-31 06:00:00 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 31. ALUR PENJUALAN PANEL — ORDER, PELANGGAN, PEMBAYARAN, DAN INVOICE
     - Form order manual kini mencari pelanggan atau menambah pelanggan baru inline; pelanggan baru langsung dipilih dan harga tetap dihitung server.
     - Daftar pesanan responsif dengan pencarian/filter API, status pengerjaan terpisah dari pembayaran, dan validasi jumlah bulat.

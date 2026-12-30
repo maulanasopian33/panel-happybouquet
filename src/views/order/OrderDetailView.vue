@@ -13,38 +13,19 @@
       </div>
       <div v-if="order" class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
         <button
-          v-if="order.payment_status === 'paid' && !order.is_public"
           type="button"
           @click="downloadInvoice"
           class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
         >
           <FileText class="h-4 w-4" aria-hidden="true" />
-          Unduh invoice PDF
+          Tagihan / invoice PDF
         </button>
-        <p v-else-if="order.is_public" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-          Invoice untuk pesanan online belum tersedia.
-        </p>
-        <p v-else class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Invoice tersedia setelah pembayaran dikonfirmasi.
-        </p>
         <span class="inline-flex min-h-10 items-center self-start rounded-full border px-3 text-xs font-semibold" :class="statusColors[order.status] || 'border-slate-200 bg-slate-50 text-slate-700'">
           {{ statusLabel(order.status) }}
         </span>
         <span class="inline-flex min-h-10 items-center self-start rounded-full px-3 text-xs font-semibold" :class="order.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-800' : order.payment_status === 'partial' ? 'bg-amber-50 text-amber-900' : 'bg-slate-100 text-slate-700'">
           {{ paymentLabel(order.payment_status) }}
         </span>
-        <select
-          v-model="statusChoice"
-          aria-label="Ubah tahap pengerjaan pesanan"
-          @change="handleUpdateStatus"
-          :disabled="actionLoading || order.status === 'cancelled'"
-          class="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 focus:border-[#85600e] focus:outline-none focus:ring-2 focus:ring-amber-100"
-        >
-          <option value="" disabled>Ubah tahap pengerjaan</option>
-          <option value="in_production">Dalam pengerjaan</option>
-          <option value="completed">Selesai</option>
-          <option v-if="order.payment_status !== 'paid'" value="cancelled">Batalkan pesanan</option>
-        </select>
       </div>
     </header>
 
@@ -143,6 +124,53 @@
 
       <!-- Sidebar Actions -->
       <div class="space-y-6">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Tahap pengerjaan pesanan">
+          <h3 class="font-bold text-slate-900">Tahap pengerjaan</h3>
+          <p class="mt-2 inline-flex rounded-full border px-3 py-1 text-sm font-semibold" :class="statusColors[order.status] || 'border-slate-200 bg-slate-50 text-slate-700'" role="status" aria-live="polite">
+            {{ statusLabel(order.status) }}
+          </p>
+          <p class="mt-3 text-sm leading-6 text-slate-600">{{ stageGuidance }}</p>
+          <button
+            v-if="canStartProduction"
+            type="button"
+            :disabled="actionLoading"
+            class="mt-4 min-h-12 w-full rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            @click="handleStatusChange('in_production')"
+          >
+            Mulai pengerjaan
+          </button>
+          <button
+            v-else-if="canCompleteOrder"
+            type="button"
+            :disabled="actionLoading"
+            class="mt-4 min-h-12 w-full rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            @click="handleStatusChange('completed')"
+          >
+            Tandai selesai
+          </button>
+          <template v-if="canCancelOrder">
+            <button
+              v-if="!showCancelConfirmation"
+              type="button"
+              class="mt-3 min-h-12 w-full rounded-xl border border-rose-300 px-4 text-sm font-semibold text-rose-800 hover:bg-rose-50"
+              @click="showCancelConfirmation = true"
+            >
+              Batalkan pesanan
+            </button>
+            <div v-else class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4" role="group" aria-labelledby="cancel-order-confirmation">
+              <p id="cancel-order-confirmation" class="text-sm leading-5 text-rose-900">Batalkan pesanan ini? Tindakan ini tidak dapat dibatalkan.</p>
+              <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button type="button" class="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700" @click="showCancelConfirmation = false">
+                  Kembali
+                </button>
+                <button type="button" :disabled="actionLoading" class="min-h-11 flex-1 rounded-lg bg-rose-700 px-3 text-sm font-semibold text-white disabled:opacity-50" @click="handleStatusChange('cancelled')">
+                  Ya, batalkan
+                </button>
+              </div>
+            </div>
+          </template>
+        </section>
+
         <!-- Actions Card -->
         <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-4">
            <h3 class="font-bold text-gray-900 mb-4 flex items-center">
@@ -312,7 +340,7 @@ const profitData = ref<any>(null);
 const loading = ref(false);
 const actionLoading = ref(false);
 const isModalOpen = ref(false);
-const statusChoice = ref<'in_production' | 'completed' | 'cancelled' | ''>('');
+const showCancelConfirmation = ref(false);
 const detailError = ref('');
 const isPublicOrder = computed(() => Boolean(order.value?.is_public));
 
@@ -367,7 +395,32 @@ const statusLabels: Record<string, string> = {
   cancelled: 'Dibatalkan',
 };
 const statusLabel = (status?: string) => statusLabels[status || ''] || 'Status belum diketahui';
-const paymentLabel = (status?: string) => status === 'paid' ? 'Lunas' : status === 'partial' ? 'Sebagian' : 'Belum lunas';
+const paymentLabel = (status?: string) =>
+  status === 'paid' ? 'Lunas' : status === 'partial' ? 'DP diterima' : status === 'refunded' ? 'Dana dikembalikan' : 'Belum lunas';
+const canStartProduction = computed(() => order.value?.status === 'confirmed');
+const canCompleteOrder = computed(() =>
+  order.value?.status === 'in_production' && order.value?.payment_status === 'paid'
+);
+const canCancelOrder = computed(() =>
+  order.value?.status === 'pending' && order.value?.payment_status !== 'paid'
+);
+const stageGuidance = computed(() => {
+  if (order.value?.status === 'pending') {
+    return 'Pesanan menunggu pembayaran. Konfirmasikan pembayaran sebelum mulai menyiapkan buket.';
+  }
+  if (order.value?.status === 'confirmed') {
+    return 'Pembayaran sudah dicatat. Mulai pengerjaan saat tim siap menyiapkan pesanan.';
+  }
+  if (order.value?.status === 'in_production' && order.value?.payment_status !== 'paid') {
+    return 'Pesanan sedang dikerjakan. Catat pelunasan sebelum menandai pesanan selesai.';
+  }
+  if (order.value?.status === 'in_production') {
+    return 'Pesanan sedang dikerjakan. Tandai selesai setelah pesanan siap atau sudah dikirim.';
+  }
+  if (order.value?.status === 'completed') return 'Pesanan telah selesai.';
+  if (order.value?.status === 'cancelled') return 'Pesanan telah dibatalkan.';
+  return 'Periksa status pembayaran untuk menentukan langkah berikutnya.';
+});
 
 const laborCostItems = computed(() => Array.isArray(order.value?.costItems)
   ? order.value.costItems.filter((item: any) => item.cost_type === 'labor')
@@ -396,17 +449,15 @@ const loadOrderDetail = async () => {
 
 onMounted(loadOrderDetail);
 
-const handleUpdateStatus = async () => {
-    const newStatus = statusChoice.value;
-    if (!newStatus) return;
+const handleStatusChange = async (newStatus: 'in_production' | 'completed' | 'cancelled') => {
     actionLoading.value = true;
     try {
         await updateOrderStatus(orderId, newStatus);
-        order.value = { ...order.value, status: newStatus };
-        statusChoice.value = '';
+        order.value = await getOrderById(orderId);
+        showCancelConfirmation.value = false;
         toast.success(`Tahap pesanan diperbarui: ${statusLabel(newStatus)}.`);
     } catch (err: any) {
-        statusChoice.value = '';
+        showCancelConfirmation.value = false;
         toast.error(err.message || 'Tahap pesanan gagal diperbarui.');
     } finally {
         actionLoading.value = false;

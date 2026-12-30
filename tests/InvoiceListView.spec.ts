@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiJson } from '../src/lib/apiFetch';
+import { invoiceService } from '../src/services/invoiceService';
 import InvoiceListView from '../src/views/invoice/InvoiceListView.vue';
 
 vi.mock('../src/lib/apiFetch', () => ({ apiJson: vi.fn() }));
@@ -30,7 +31,7 @@ describe('InvoiceListView', () => {
     } as Response);
   });
 
-  it('menyediakan aksi invoice hanya untuk pesanan yang sudah lunas', async () => {
+  it('menyediakan tagihan untuk order reguler dan online, termasuk yang belum lunas', async () => {
     const wrapper = mount(InvoiceListView);
     await flushPromises();
 
@@ -48,12 +49,27 @@ describe('InvoiceListView', () => {
     ].filter((row) => row.text().includes('HB-ONLINE'));
 
     expect(unpaidRows).toHaveLength(2);
-    expect(unpaidRows.every((row) => row.findAll('button').length === 0)).toBe(true);
-    expect(unpaidRows.every((row) => row.text().toLowerCase().includes('terbit setelah pembayaran'))).toBe(true);
+    expect(unpaidRows.every((row) => row.findAll('button').length === 2)).toBe(true);
     expect(paidRows.every((row) => row.findAll('button').length === 2)).toBe(true);
     expect(publicRows).toHaveLength(2);
-    expect(publicRows.every((row) => row.findAll('button').length === 0)).toBe(true);
-    expect(publicRows.every((row) => row.text().toLowerCase().includes('invoice online belum tersedia'))).toBe(true);
+    expect(publicRows.every((row) => row.findAll('button').length === 2)).toBe(true);
+  });
+
+  it('meminta PDF tersimpan untuk invoice yang belum lunas', async () => {
+    vi.mocked(invoiceService.getInvoice).mockResolvedValue({
+      invoice_number: 'INV-2026-12-0001',
+      order_id: 2,
+      payment_status: 'unpaid',
+    });
+    const wrapper = mount(InvoiceListView);
+    await flushPromises();
+    const unpaidRow = wrapper.findAll('tbody tr').find((row) => row.text().includes('HB-UNPAID'));
+
+    await unpaidRow?.findAll('button')[1].trigger('click');
+    await flushPromises();
+
+    expect(invoiceService.getInvoice).toHaveBeenCalledWith(2);
+    expect(wrapper.text()).toContain('Belum lunas');
   });
 
   it('mengirim pencarian ke API dan memulai ulang dari halaman pertama', async () => {

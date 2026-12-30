@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useOrder } from '@/composables/useOrder'
 import { apiJson } from '@/lib/apiFetch'
+import { invoiceService } from '@/services/invoiceService'
 
 const route = useRoute()
 const { getOrderById, loading, error } = useOrder()
@@ -13,6 +14,24 @@ const delivery = reactive({ delivery_address: '', shipping_cost: 0, shipping_opt
 const refund = reactive({ reason: '', restock: false })
 const money = (amount: number) => 'Rp' + Number(amount).toLocaleString('id-ID')
 const date = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB'
+const stages = [
+  { status: 'pending', label: 'Menunggu pembayaran' },
+  { status: 'confirmed', label: 'Dikonfirmasi' },
+  { status: 'in_production', label: 'Sedang dibuat' },
+  { status: 'completed', label: 'Siap / terkirim' },
+]
+const stageIndex = computed(() => stages.findIndex(stage => stage.status === order.value?.status))
+const stageGuidance = computed(() => {
+  if (order.value?.status === 'pending') return 'Konfirmasikan pembayaran setelah diterima untuk melanjutkan pesanan.'
+  if (order.value?.status === 'confirmed') return 'Pembayaran diterima. Mulai pengerjaan saat tim siap.'
+  if (order.value?.status === 'in_production' && order.value?.payment_status === 'partial') {
+    return 'Pesanan sedang dibuat. Catat pelunasan sebelum menandai pesanan selesai.'
+  }
+  if (order.value?.status === 'in_production') return 'Pesanan sedang dibuat. Tandai selesai setelah siap atau terkirim.'
+  if (order.value?.status === 'completed') return 'Pesanan telah selesai.'
+  if (order.value?.status === 'cancelled') return 'Pesanan telah dibatalkan.'
+  return 'Periksa status pembayaran untuk menentukan langkah berikutnya.'
+})
 const reminder = () => 'https://wa.me/' + order.value.customer_phone.replace(/^0/, '62').replace(/\D/g, '')
   + '?text=' + encodeURIComponent('Pengingat pembayaran ' + order.value.order_code + ' sebesar ' + money(order.value.amount_due_now)
   + ' sebelum ' + date(order.value.reservation_expires_at) + '. Abaikan bila sudah dibayar.')
@@ -45,6 +64,10 @@ async function update(label: string, path: string, payload = {}) {
     notice.value = err instanceof Error ? err.message : 'Gagal memperbarui pesanan'
   } finally { busy.value = false }
 }
+function downloadInvoice() {
+  if (!order.value?.order_code) return
+  window.open(invoiceService.downloadUrl(order.value.order_code), '_blank', 'noopener')
+}
 </script>
 
 <template>
@@ -69,6 +92,31 @@ async function update(label: string, path: string, payload = {}) {
         <p>{{ order.status }} · {{ order.payment_status }} · Diterima {{ money(order.paid_amount) }} · Sisa setelah DP {{ money(order.remaining_amount) }}</p>
         <p v-for="event in order.payments" :key="event.at">{{ date(event.at) }} · Admin #{{ event.actor }} · {{ event.type }} {{ money(event.amount) }}</p>
         <p>{{ order.refund_reason }}</p>
+      </section>
+      <section class="glass rounded-2xl p-5 space-y-4" aria-label="Tahap pengerjaan">
+        <div>
+          <h2>Tahap pengerjaan</h2>
+          <p class="mt-1 text-sm leading-6">{{ stageGuidance }}</p>
+        </div>
+        <ol class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <li v-for="(stage, index) in stages" :key="stage.status" class="rounded-xl border p-3 text-sm"
+            :class="index <= stageIndex && order.status !== 'cancelled' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-white text-slate-600'">
+            <span class="font-semibold">{{ stage.label }}</span>
+            <span class="mt-1 block text-xs">{{ order.status === 'cancelled' ? 'Tidak dilanjutkan' : index < stageIndex ? 'Selesai' : index === stageIndex ? 'Tahap saat ini' : 'Berikutnya' }}</span>
+          </li>
+        </ol>
+        <p v-if="order.status === 'cancelled'" class="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900" role="status">
+          Pesanan dibatalkan; tahap pengerjaan tidak dilanjutkan.
+        </p>
+      </section>
+      <section class="glass flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2>Invoice pesanan</h2>
+          <p class="text-sm leading-6">PDF mengikuti status pembayaran terbaru. Dokumen ini bukan Faktur Pajak.</p>
+        </div>
+        <button type="button" class="min-h-12 rounded-xl bg-slate-900 px-4 font-semibold text-white" @click="downloadInvoice">
+          Unduh invoice PDF
+        </button>
       </section>
       <fieldset :disabled="busy" class="glass p-5 rounded-2xl space-y-4">
         <template v-if="order.status === 'pending'">

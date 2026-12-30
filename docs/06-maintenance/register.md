@@ -8,6 +8,7 @@
 | CR-0004 | Redesign | Sistem visual admin Obsidian & Lotus Gold, responsif dan aksesibel | Selesai di dev | 2026-12-31 | `tasks/specs/panel-visual-redesign.md`, STATE |
 | CR-0005 | Penyempurnaan UX | Alur pencatatan transaksi harian yang mobile-first | Selesai di dev | 2026-12-31 | `tasks/specs/panel-visual-redesign.md`, STATE |
 | CR-0006 | Penyempurnaan UX | Alur penjualan panel: order manual, pelanggan inline, status, dan invoice tersimpan | Selesai di dev | 2026-12-31 | `tasks/specs/order-sales-workflow.md`, STATE |
+| CR-0007 | Penyempurnaan UX | Siklus invoice order online/manual dan status pengerjaan yang informatif | Selesai di dev | 2026-12-31 | `tasks/specs/order-sales-workflow.md`, API CR-0015 |
 
 ## CR-0001 — Media Kreator
 - **Masalah:** pembuatan materi promosi produk masih manual di aplikasi eksternal, watermark tidak konsisten, hasil tidak terdokumentasi.
@@ -62,3 +63,8 @@
 - **Batasan:** invoice PDF order online dan histori perubahan status belum didukung API; panel menyatakannya secara eksplisit, tidak membuat data/timeline palsu.
 - **Spesifikasi:** `tasks/specs/order-sales-workflow.md`.
 - **Verifikasi:** `npm test` 39/39 dan `npm run build` lulus; uji alur pada API/DB produksi tidak dilakukan.
+
+## CR-0007 — Siklus Invoice dan Tahapan Pengerjaan
+- **Perubahan:** invoice tersimpan tersedia untuk order reguler dan publik pada seluruh status pembayaran; detail order publik menyediakan akses invoice, sedangkan alur pengerjaan tetap membedakan pembayaran dari status produksi.
+- **Spesifikasi lintas repo:** API CR-0015.
+- **Verifikasi:** `InvoiceListView.spec.ts` 3/3 lulus; build panel lulus.

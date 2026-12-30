@@ -25,6 +25,7 @@ interface InvoiceDetail {
   id?: number
   invoice_number?: string
   order_id?: number | string
+  payment_status?: string
   customer_name?: string
   issued_at?: string
   total_amount?: number
@@ -86,13 +87,13 @@ const handleReload = () => {
 
 const downloadInvoice = (orderId: number | string) => {
   const order = orders.value.find((item) => String(item.id) === String(orderId))
-  if (!order || order.is_public || order.payment_status !== 'paid') return
+  if (!order) return
   window.open(invoiceService.downloadUrl(orderId), '_blank', 'noopener')
 }
 
 const openInvoice = async (orderId: number | string) => {
   const order = orders.value.find((item) => String(item.id) === String(orderId))
-  if (!order || order.is_public || order.payment_status !== 'paid') return
+  if (!order) return
   isModalOpen.value = true
   invoiceLoading.value = true
   invoiceError.value = ''
@@ -112,7 +113,13 @@ const orderCode = (order: OrderRow): string =>
 const customerName = (order: OrderRow): string =>
   order?.customer_name || order?.customer?.name || `Pelanggan #${order?.customer_id ?? '-'}`
 
-const paymentLabel = (status?: string) => status === 'paid' ? 'Lunas' : status === 'partial' ? 'Sebagian' : 'Belum lunas'
+const paymentLabel = (status?: string) =>
+  status === 'paid' ? 'Lunas' : status === 'partial' ? 'DP diterima' : status === 'refunded' ? 'Dana dikembalikan' : 'Belum lunas'
+const paymentTone = (status?: string) =>
+  status === 'paid' ? 'bg-emerald-50 text-emerald-800'
+    : status === 'refunded' ? 'bg-rose-50 text-rose-800'
+      : status === 'partial' ? 'bg-amber-50 text-amber-900'
+        : 'bg-slate-100 text-slate-700'
 const orderStatusLabels: Record<string, string> = {
   pending: 'Menunggu pembayaran',
   confirmed: 'Terkonfirmasi',
@@ -155,7 +162,7 @@ onMounted(fetchOrders)
       <div>
         <p class="text-sm font-semibold text-[#85600e]">Penjualan</p>
         <h1 class="mt-1 text-2xl font-bold text-slate-950">Invoice pesanan</h1>
-        <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Invoice PDF diterbitkan dan disimpan setelah pembayaran dikonfirmasi.</p>
+        <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Buat atau unduh tagihan untuk semua pesanan. PDF mengikuti status pembayaran terbaru dan bukan Faktur Pajak.</p>
       </div>
     </header>
 
@@ -225,24 +232,22 @@ onMounted(fetchOrders)
                 </td>
                 <td class="whitespace-nowrap px-5 py-4 text-right text-sm font-bold tabular-nums text-slate-900">{{ formatRupiah(order.total_price) }}</td>
                 <td class="px-5 py-4">
-                  <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" :class="order.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'">
+                  <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" :class="paymentTone(order.payment_status)">
                     {{ paymentLabel(order.payment_status) }}
                   </span>
                   <p class="mt-1 text-xs text-slate-500">{{ orderStatusLabel(order.status) }}</p>
                 </td>
                 <td class="px-5 py-4">
-                  <div v-if="order.payment_status === 'paid' && !order.is_public" class="flex flex-wrap justify-end gap-2">
+                  <div class="flex flex-wrap justify-end gap-2">
                     <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50" @click="downloadInvoice(order.id)">
                       <Download class="h-4 w-4" aria-hidden="true" />
-                      Unduh
+                      PDF
                     </button>
                     <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800" @click="openInvoice(order.id)">
                       <Eye class="h-4 w-4" aria-hidden="true" />
-                      Lihat
+                      Detail
                     </button>
                   </div>
-                  <p v-else-if="order.is_public" class="text-right text-xs leading-5 text-slate-500">Invoice online belum tersedia</p>
-                  <p v-else class="text-right text-xs leading-5 text-slate-500">Terbit setelah pembayaran</p>
                 </td>
               </tr>
             </tbody>
@@ -256,7 +261,7 @@ onMounted(fetchOrders)
                 <p class="truncate font-bold text-slate-950">{{ orderCode(order) }}</p>
                 <p class="mt-1 text-sm text-slate-500">{{ formatDate(order.created_at || order.createdAt) }}</p>
               </div>
-              <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" :class="order.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'">
+              <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" :class="paymentTone(order.payment_status)">
                 {{ paymentLabel(order.payment_status) }}
               </span>
             </div>
@@ -266,7 +271,7 @@ onMounted(fetchOrders)
                 <p class="mt-1 text-xs text-slate-500">{{ orderStatusLabel(order.status) }}</p>
                 <p class="mt-1 font-bold tabular-nums text-slate-950">{{ formatRupiah(order.total_price) }}</p>
               </div>
-              <div v-if="order.payment_status === 'paid' && !order.is_public" class="flex shrink-0 gap-2">
+              <div class="flex shrink-0 gap-2">
                 <button type="button" class="inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-700" :aria-label="`Unduh invoice untuk ${orderCode(order)}`" @click="downloadInvoice(order.id)">
                   <Download class="h-4 w-4" aria-hidden="true" />
                   PDF
@@ -276,8 +281,6 @@ onMounted(fetchOrders)
                   Lihat
                 </button>
               </div>
-              <p v-else-if="order.is_public" class="max-w-28 text-right text-xs leading-5 text-slate-500">Invoice online belum tersedia.</p>
-              <p v-else class="max-w-28 text-right text-xs leading-5 text-slate-500">Invoice terbit setelah pembayaran dikonfirmasi.</p>
             </div>
           </li>
         </ul>
@@ -339,6 +342,9 @@ onMounted(fetchOrders)
                 <div>
                   <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nomor invoice</p>
                   <p class="mt-1 text-lg font-bold text-slate-950">{{ invoice.invoice_number || '-' }}</p>
+                  <span class="mt-2 inline-flex rounded-full px-3 py-1 text-xs font-semibold" :class="paymentTone(invoice.payment_status)">
+                    {{ paymentLabel(invoice.payment_status) }}
+                  </span>
                 </div>
 
                 <dl class="divide-y divide-slate-100 border-y border-slate-100">
@@ -355,7 +361,7 @@ onMounted(fetchOrders)
                     <dd class="font-semibold text-slate-950">{{ formatRupiah(invoice.total_amount) }}</dd>
                   </div>
                 </dl>
-                <p class="text-xs leading-5 text-slate-500">PDF invoice resmi tersimpan di server dan dapat diunduh kembali.</p>
+                <p class="text-xs leading-5 text-slate-500">PDF tersimpan privat di server dan diperbarui saat status pembayaran berubah. Dokumen ini bukan Faktur Pajak.</p>
 
                 <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row">
                   <button
