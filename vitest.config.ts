@@ -7,7 +7,7 @@ export default mergeConfig(
     test: {
       environment: 'happy-dom',
       globals: true,
-      setupFiles: [],
+      setupFiles: ['./tests/setup.ts'],
     }
   })
 )
