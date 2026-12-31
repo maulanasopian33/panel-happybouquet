@@ -36,6 +36,8 @@ export interface StoreSettings {
   store_faqs?: string;
   about_brand_story?: string;
   about_values?: string;
+  policy_dates?: string;
+  page_returns_content?: string;
   page_shipping_content?: string;
   page_terms_content?: string;
   page_privacy_content?: string;

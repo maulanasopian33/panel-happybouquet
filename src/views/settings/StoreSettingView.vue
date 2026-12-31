@@ -25,7 +25,14 @@ const { settings, loading, saving, error, fetchSettings, saveSettings } = useSet
 const activeTab = ref<'store' | 'shipping' | 'home' | 'cms' | 'seo'>('store');
 const form = ref<Partial<StoreSettings>>({});
 const saved = ref(false);
-const profile = ref<any>({days:[]})
+const profile = ref<any>({days:[], schedule:[]})
+const policyDates = ref<Record<string,string>>({})
+const policies = [
+  { id:'shipping', field:'page_shipping_content', label:'Pengiriman' },
+  { id:'returns', field:'page_returns_content', label:'Pengembalian dan penggantian' },
+  { id:'privacy', field:'page_privacy_content', label:'Privasi' },
+  { id:'terms', field:'page_terms_content', label:'Ketentuan layanan' },
+] as const
 const areas = ref('')
 const days = {Monday:'Senin',Tuesday:'Selasa',Wednesday:'Rabu',Thursday:'Kamis',Friday:'Jumat',Saturday:'Sabtu',Sunday:'Minggu'}
 const pages = {home:'Beranda',products:'Katalog',about:'Tentang',contact:'Kontak',faq:'FAQ',promo:'Promo',shipping:'Pengiriman',terms:'Ketentuan',privacy:'Privasi',returns:'Pengembalian',blog:'Blog',links:'Tautan',tracking:'Pelacakan',checkout:'Checkout',account:'Akun',wishlist:'Favorit',maintenance:'Pemeliharaan'}
@@ -60,6 +67,7 @@ function addMethod() {
 onMounted(async () => {
     await fetchSettings();
     form.value = { seo_training:'allow',seo_robots_directive:'index, follow', ...settings.value };
+    policyDates.value = safeParse(settings.value.policy_dates,{})
     Object.assign(profile.value, safeParse(settings.value.seo_profile, {}))
     areas.value = (profile.value.areas || []).join(', ')
     const delivery = safeParse<any>(settings.value.delivery_rules, {})
@@ -147,6 +155,8 @@ const handleSave = async () => {
         } : activeTab.value === 'cms' ? {
             store_faqs: JSON.stringify(faqsList.value),
             about_brand_story: JSON.stringify(brandStoryForm.value),
+            ...Object.fromEntries(policies.map(p=>[p.field,form.value[p.field]])),
+            policy_dates: JSON.stringify(Object.fromEntries(Object.entries(policyDates.value).filter(([,v])=>v))),
         } : Object.fromEntries(editable)
         await saveSettings(payload);
         saved.value = true;
@@ -557,6 +567,15 @@ const handleSave = async () => {
 
             <!-- ==================== TAB 4: CMS HALAMAN & FAQ ==================== -->
             <div v-if="activeTab === 'cms'" class="space-y-6">
+                <section class="p-5 rounded-xl bg-white grid gap-4">
+                  <h2 class="font-bold text-lg">Isi dan tanggal berlaku kebijakan</h2>
+                  <p>Hanya isi tanggal yang sudah disetujui toko. Teks kosong memakai isi bawaan. Periksa janji kompensasi dan tenggat sebelum mengaktifkan indeks pengembalian.</p>
+                  <details v-for="policy in policies" :key="policy.id">
+                    <summary class="font-bold cursor-pointer">{{ policy.label }}</summary>
+                    <label>Tanggal berlaku <input type="date" v-model="policyDates[policy.id]" class="p-2 border rounded-lg" /></label>
+                    <label class="block">Isi halaman <textarea v-model="form[policy.field]" class="border w-full p-2 rounded-lg" rows="8" maxlength="15000" /></label>
+                  </details>
+                </section>
                 <!-- FAQ Accordion List -->
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-6">
                     <div class="flex items-center justify-between border-b border-gray-100 pb-4">
@@ -699,6 +718,17 @@ const handleSave = async () => {
                     </div>
                     <label>Buka WIB <input type="time" v-model="profile.opens" /></label>
                     <label>Tutup WIB <input type="time" v-model="profile.closes" /></label>
+                    <details>
+                      <summary class="cursor-pointer font-bold">Jam berbeda per hari</summary>
+                      <p>Jika terisi, daftar ini menggantikan jadwal umum di atas. Masukkan semua hari buka tanpa duplikasi.</p>
+                      <div v-for="(slot,i) in profile.schedule" :key="i" class="flex gap-3 flex-wrap">
+                        <label>Hari <select v-model="slot.day"><option v-for="(label,day) in days" :key="day" :value="day">{{ label }}</option></select></label>
+                        <label>Buka <input type="time" v-model="slot.opens" /></label>
+                        <label>Tutup <input type="time" v-model="slot.closes" /></label>
+                        <button type="button" @click="profile.schedule.splice(i,1)">Hapus</button>
+                      </div>
+                      <button type="button" v-if="profile.schedule.length<7" class="p-3 underline" @click="profile.schedule.push({day:'',opens:'',closes:''})">Tambah hari</button>
+                    </details>
                 </section>
                 <!-- Meta SEO -->
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-6">

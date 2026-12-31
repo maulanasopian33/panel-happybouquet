@@ -1,6 +1,13 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+37. Pengaturan CMS untuk empat kebijakan dan tanggal efektif, jam operasional berbeda setiap hari, serta petunjuk verifikasi sebelum indeks pengembalian. Build dan 41 tes lulus.
+
+Timestamp: 2026-12-31 08:01:04 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 36. Detail admin menampilkan estimasi biaya saat checkout serta penanda pengingat manual agar admin lain tidak mengulang kontak.
 
 Timestamp: 2026-12-31 08:01:00 WIB
