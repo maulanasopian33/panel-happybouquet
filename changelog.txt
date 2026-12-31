@@ -1,6 +1,13 @@
 LATEST UPDATES - 31 December 2026
 =================================
 
+34. Moderasi ulasan pembeli di detail produk. Build dan 41 tes panel lulus bersama perubahan invoice dan keuangan.
+
+Timestamp: 2026-12-31 07:50:21 WIB
+
+LATEST UPDATES - 31 December 2026
+=================================
+
 33. PERBAIKAN DATA PELANGGAN TANPA STATUS
     - Daftar pelanggan tidak lagi memanggil charAt pada status yang tidak dikirim API; kolom menampilkan tanda netral dan pencarian aman terhadap telepon kosong.
     - Verifikasi: CustomerView 1 test lulus dan build TypeScript panel lulus.
