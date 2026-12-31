@@ -87,6 +87,10 @@ function downloadInvoice() {
           <p class="whitespace-pre-wrap">{{ item.greeting }}</p>
         </article>
         <p>Barang {{ money(order.subtotal_price) }} · {{ order.shipping_option_name }} {{ money(order.shipping_cost) }}</p>
+        <details v-if="order.costItems?.length">
+          <summary>Estimasi biaya produksi saat checkout</summary>
+          <p v-for="(cost,i) in order.costItems" :key="i">{{ cost.name }} × {{ cost.quantity }} · {{ money(cost.total) }}</p>
+        </details>
         <p v-if="order.promo">Promo {{ order.promo.code }} −{{ money(order.promo.discount) }}</p>
         <h2>Total {{ money(order.total_price) }} · {{ order.payment_method_name }}</h2>
         <p>{{ order.status }} · {{ order.payment_status }} · Diterima {{ money(order.paid_amount) }} · Sisa setelah DP {{ money(order.remaining_amount) }}</p>
@@ -121,7 +125,11 @@ function downloadInvoice() {
       <fieldset :disabled="busy" class="glass p-5 rounded-2xl space-y-4">
         <template v-if="order.status === 'pending'">
           <p v-if="order.reservation_expires_at">Batas bayar {{ date(order.reservation_expires_at) }}</p>
-          <a v-if="order.reminders" class="underline" :href="reminder()" target="_blank" rel="noreferrer">Siapkan pengingat WhatsApp atas izin pelanggan</a>
+          <p v-if="order.reminder_sent">Pengingat dicatat admin #{{ order.reminder_sent.actor }} · {{ date(order.reminder_sent.at) }}</p>
+          <template v-else-if="order.reminders && Date.parse(order.reservation_expires_at) > Date.now()">
+          <a class="underline" :href="reminder()" target="_blank" rel="noreferrer">Siapkan pengingat WhatsApp atas izin pelanggan</a>
+          <button @click="update('Pengingat sudah dikirim lewat WhatsApp', 'commerce', { action:'reminded' })">Tandai sudah diingatkan</button>
+          </template>
           <form class="grid gap-3" @submit.prevent="update('Simpan ongkir sesuai kesepakatan pembeli', 'commerce', { ...delivery, action: 'fulfillment' })">
             <label>Alamat atau titik pengambilan <input v-model="delivery.delivery_address" required minlength="2" /></label>
             <label>Kurir <input v-model="delivery.shipping_option_name" required /></label>
