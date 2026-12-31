@@ -37,14 +37,14 @@ const landingPages = ref<any[]>([]);
 const utmCampaigns = ref<any[]>([]);
 
 // ==================== APEXCHARTS CONFIGURATION ====================
-// 1. Area Chart: Tren Pageviews & Pengunjung Unik
+// 1. Area Chart: Tren Pageviews & Sesi terukur
 const trafficChartSeries = computed(() => [
   {
     name: 'Tayangan Halaman (Views)',
     data: trend.value.map(t => t.pageviews)
   },
   {
-    name: 'Pengunjung Unik (Visitors)',
+    name: 'Sesi terukur (Visitors)',
     data: trend.value.map(t => t.unique_visitors)
   }
 ]);
@@ -263,7 +263,7 @@ const changeRange = (range: 'today' | '7d' | '30d') => {
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.total_pageviews.toLocaleString('id-ID') }}</p>
         <span class="text-[11px] text-emerald-600 font-semibold flex items-center gap-0.5">
-          <ArrowUpRight class="w-3.5 h-3.5" /> Data Realtime Backend
+          <ArrowUpRight class="w-3.5 h-3.5" /> Berdasarkan kunjungan tercatat
         </span>
       </div>
 
@@ -280,7 +280,7 @@ const changeRange = (range: 'today' | '7d' | '30d') => {
 
       <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-1">
         <div class="flex items-center justify-between text-gray-400">
-          <span class="text-xs font-bold uppercase tracking-wider">Pengunjung Unik</span>
+          <span class="text-xs font-bold uppercase tracking-wider">Sesi terukur</span>
           <Users class="w-4 h-4 text-rose-500" />
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.total_visitors.toLocaleString('id-ID') }}</p>
@@ -304,7 +304,7 @@ const changeRange = (range: 'today' | '7d' | '30d') => {
           <Layers class="w-4 h-4 text-emerald-500" />
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.overall_bounce_rate }}</p>
-        <span class="text-[11px] text-emerald-600 font-medium">Kualitas Trafik Bersih</span>
+        <span class="text-[11px] text-emerald-600 font-medium">Sesi dengan satu halaman</span>
       </div>
     </div>
 

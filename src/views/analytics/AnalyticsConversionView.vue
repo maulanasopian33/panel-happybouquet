@@ -15,7 +15,7 @@ import {
   Layers
 } from 'lucide-vue-next';
 
-const selectedRange = ref<'7d' | '30d' | 'all'>('7d');
+const selectedRange = ref<'7d' | '30d' | 'today'>('7d');
 const loading = ref(true);
 const error = ref<string | null>(null);
 
@@ -32,7 +32,7 @@ const productPerformance = ref<any[]>([]);
 const channelDistribution = ref<any[]>([]);
 
 // ==================== APEXCHARTS CONFIGURATION ====================
-// 1. Horizontal Bar Chart: Corong Belanja 5 Tahap (Shopping Funnel)
+// 1. Horizontal Bar Chart: Corong Belanja 6 Tahap (Shopping Funnel)
 const funnelChartSeries = computed(() => [
   {
     name: 'Jumlah Pengguna',
@@ -157,7 +157,7 @@ const channelDonutOptions = computed(() => ({
             label: 'Total Pesanan',
             fontSize: '11px',
             color: '#9ca3af',
-            formatter: () => summary.value.total_conversions.toLocaleString('id-ID')
+            formatter: () => channelDistribution.value.reduce((n,c)=>n+c.count,0).toLocaleString('id-ID')
           }
         }
       }
@@ -190,7 +190,7 @@ onMounted(() => {
   fetchConversionData();
 });
 
-const changeRange = (range: '7d' | '30d' | 'all') => {
+const changeRange = (range: '7d' | '30d' | 'today') => {
   selectedRange.value = range;
   fetchConversionData();
 };
@@ -205,7 +205,7 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
           <Filter class="w-7 h-7 text-emerald-600" />
           Konversi &amp; Funnel E-Commerce
         </h1>
-        <p class="text-gray-500 text-sm mt-0.5">Analisis corong belanja 5 tahap, titik kebocoran (drop-off), dan performa konversi produk.</p>
+        <p class="text-gray-500 text-sm mt-0.5">Analisis corong belanja 6 tahap, titik kebocoran (drop-off), dan performa konversi produk.</p>
       </div>
 
       <div class="flex items-center gap-2 bg-gray-100 p-1 rounded-xl border border-gray-200 self-start md:self-auto">
@@ -224,11 +224,11 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
           30 Hari Terakhir
         </button>
         <button
-          @click="changeRange('all')"
+          @click="changeRange('today')"
           class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all"
-          :class="selectedRange === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'"
+          :class="selectedRange === 'today' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'"
         >
-          Semua Data
+          Hari ini
         </button>
         <button
           @click="fetchConversionData"
@@ -245,6 +245,12 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
       {{ error }}
     </div>
 
+    <section class="p-4 border rounded-xl space-y-2">
+      <p>Data mengikuti tanggal pembuatan pesanan dan status bayar terkini. Corong hanya menghitung sesi yang dapat dihubungkan.</p>
+      <p>Rata-rata konfirmasi awal {{ summary.confirmation_minutes ?? '—' }} menit · Batal {{ summary.cancelled }} · Sesi dengan pembelian ulang {{ summary.repeat_sessions }}</p>
+      <p>Kesalahan isian {{ summary.errors?.checkout_validation || 0 }} · Gangguan checkout {{ summary.errors?.checkout_error || 0 }}</p>
+      <p v-for="ch in channelDistribution" :key="ch.channel"><strong>{{ ch.channel }}</strong> · Nilai aktif Rp{{ ch.ordered?.toLocaleString('id-ID') }} · Penerimaan Rp{{ ch.received?.toLocaleString('id-ID') }} · Refund Rp{{ ch.refunded?.toLocaleString('id-ID') }}</p>
+    </section>
     <!-- Summary Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-1">
@@ -253,7 +259,7 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
           <Percent class="w-4 h-4 text-emerald-500" />
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.overall_conversion_rate }}</p>
-        <span class="text-[11px] text-emerald-600 font-semibold">Tinggi (Standar E-Com: 2-3%)</span>
+        <span class="text-[11px] text-emerald-600 font-semibold">Sesi yang mencapai pelunasan</span>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-1">
@@ -262,7 +268,7 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
           <CheckCircle2 class="w-4 h-4 text-blue-500" />
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.total_conversions }}</p>
-        <span class="text-[11px] text-blue-600 font-medium">Order Berhasil Masuk</span>
+        <span class="text-[11px] text-blue-600 font-medium">Pesanan lunas</span>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-1">
@@ -271,7 +277,7 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
           <ShoppingCart class="w-4 h-4 text-purple-500" />
         </div>
         <p class="text-2xl font-black text-gray-900">{{ summary.total_cart_additions }}</p>
-        <span class="text-[11px] text-purple-600 font-medium">Aktivitas Add to Cart</span>
+        <span class="text-[11px] text-purple-600 font-medium">Sesi dengan keranjang</span>
       </div>
 
       <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-1">
@@ -299,7 +305,7 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
         <div>
           <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
             <Filter class="w-4 h-4 text-emerald-600" />
-            Corong Belanja 5 Tahap (ApexCharts Funnel &amp; Drop-off)
+            Corong Belanja 6 Tahap (ApexCharts Funnel &amp; Drop-off)
           </h2>
           <p class="text-xs text-gray-400 mt-0.5">Mendeteksi pada tahap mana calon pembeli paling banyak membatalkan niat belanja.</p>
         </div>
@@ -423,11 +429,11 @@ const changeRange = (range: '7d' | '30d' | 'all') => {
                   <ShoppingBag v-else class="w-3.5 h-3.5 text-amber-500" />
                   {{ ch.channel }}
                 </p>
-                <p class="text-[10px] text-gray-400">{{ ch.percentage }}% dari total pesanan</p>
+                <p class="text-[10px] text-gray-400">{{ ch.percentage }}% dari pesanan · {{ ch.paid }} lunas</p>
               </div>
               <div class="text-right">
                 <p class="font-black text-gray-900">{{ ch.count }} Order</p>
-                <p class="text-[10px] text-emerald-700 font-bold font-mono">{{ ch.revenue }}</p>
+                <p class="text-[10px] text-emerald-700 font-bold font-mono">Kas bersih {{ ch.revenue }}</p>
               </div>
             </div>
           </div>

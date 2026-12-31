@@ -35,74 +35,6 @@ const cacheEfficiency = ref<any>({
 const lastUpdated = ref<string>('');
 
 // ==================== APEXCHARTS CONFIGURATION ====================
-// 1. RadialBar Chart: Skor Kesehatan 4 Metrik Google Core Web Vitals
-const vitalsRadialSeries = computed(() => {
-  if (coreWebVitals.value.length === 0) return [95, 98, 92, 94];
-  return coreWebVitals.value.map(v => {
-    if (v.status.includes('Sangat Baik') || v.status.includes('Baik')) return 95;
-    if (v.status.includes('Peningkatan')) return 65;
-    return 35;
-  });
-});
-
-const vitalsRadialOptions = computed(() => ({
-  chart: {
-    type: 'radialBar',
-    height: 280,
-    fontFamily: 'inherit',
-    animations: {
-      enabled: true,
-      easing: 'easeinout',
-      speed: 800
-    }
-  },
-  plotOptions: {
-    radialBar: {
-      hollow: {
-        size: '30%'
-      },
-      track: {
-        background: '#f3f4f6',
-        strokeWidth: '100%'
-      },
-      dataLabels: {
-        name: {
-          fontSize: '11px',
-          fontWeight: 700,
-          color: '#374151',
-          offsetY: -5
-        },
-        value: {
-          fontSize: '16px',
-          fontWeight: 800,
-          color: '#111827',
-          offsetY: 4,
-          formatter: (val: number) => `${val}%`
-        },
-        total: {
-          show: true,
-          label: 'Skor Rata-rata',
-          fontSize: '10px',
-          fontWeight: 600,
-          color: '#6b7280',
-          formatter: () => '94%'
-        }
-      }
-    }
-  },
-  colors: ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b'],
-  labels: coreWebVitals.value.length > 0 
-    ? coreWebVitals.value.map(v => v.metric.split(' ')[0]) 
-    : ['LCP', 'CLS', 'INP', 'TTFB'],
-  legend: {
-    show: true,
-    position: 'bottom',
-    horizontalAlign: 'center',
-    fontSize: '11px',
-    markers: { radius: 10 }
-  }
-}));
-
 // 2. Horizontal Bar Chart: Distribusi Kedalaman Scroll Halaman (Scroll Depth)
 const scrollChartSeries = computed(() => [
   {
@@ -307,30 +239,10 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Core Web Vitals ApexCharts Radial Gauge -->
-      <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-          <h2 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-            <Sparkles class="w-4 h-4 text-amber-500" />
-            Radar Kesehatan Web Vitals
-          </h2>
-          <span class="text-xs text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded">ApexCharts</span>
-        </div>
-
-        <div class="pt-1">
-          <apexchart
-            type="radialBar"
-            height="270"
-            :options="vitalsRadialOptions"
-            :series="vitalsRadialSeries"
-          />
-
-          <div class="text-center pt-2 text-[11px] text-gray-400">
-            Nilai diukur langsung dari browser pengunjung (Chrome UX &amp; Observer API).
-          </div>
-        </div>
+      <div class="bg-white p-6 rounded-2xl border">
+        <h2 class="font-bold flex items-center gap-2"><Sparkles class="w-4 h-4" /> Core Web Vitals</h2>
+        <p v-if="!coreWebVitals.length" class="mt-3">Belum ada pengukuran dari browser pembeli.</p>
       </div>
-
     </div>
 
     <!-- UX & Engagement Metrics Section with ApexCharts Scroll Depth -->
@@ -355,7 +267,7 @@ onMounted(() => {
               <Clock class="w-4 h-4 text-amber-500" />
             </div>
             <p class="text-xl font-black text-gray-900">{{ engagement.avg_dwell_time }}</p>
-            <p class="text-[11px] text-gray-500">Pengunjung betah melihat detail foto tangkai bunga.</p>
+            <p class="text-[11px] text-gray-500">Durasi terlama yang teramati per sesi, dirata-ratakan.</p>
           </div>
 
           <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50 space-y-1">
@@ -364,14 +276,14 @@ onMounted(() => {
               <Layers class="w-4 h-4 text-blue-500" />
             </div>
             <p class="text-xl font-black text-gray-900">{{ engagement.pages_per_session }}</p>
-            <p class="text-[11px] text-gray-500">Rata-rata menjelajah 3–4 variasi buket bunga.</p>
+            <p class="text-[11px] text-gray-500">Jumlah halaman dilihat dibagi jumlah sesi.</p>
           </div>
 
           <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-100 space-y-1 text-xs">
             <span class="font-bold text-amber-800 uppercase tracking-wider block text-[10px]">Nitro &amp; Redis Cache Efficiency</span>
             <div class="flex items-baseline justify-between">
               <span class="text-2xl font-black text-amber-600">{{ cacheEfficiency.hit_ratio }}</span>
-              <span class="text-[11px] text-gray-500">{{ cacheEfficiency.cached_responses?.toLocaleString('id-ID') }} cached</span>
+              <span class="text-[11px] text-gray-500">{{ cacheEfficiency.driver }}</span>
             </div>
             <p class="text-[11px] text-amber-700">Driver: <span class="font-mono font-bold">{{ cacheEfficiency.driver }}</span></p>
           </div>
