@@ -45,7 +45,7 @@ export interface StoreSettings {
 }
 
 export function useSetting() {
-  const settings = ref<Partial<StoreSettings>>({});
+  const settings = ref<Partial<StoreSettings> & { policy_templates?: Record<string, string> }>({});
   const loading = ref(false);
   const saving = ref(false);
   const error = ref<string | null>(null);

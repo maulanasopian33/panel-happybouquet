@@ -3,13 +3,23 @@ import { computed, nextTick, ref } from 'vue'
 import { ArrowDown, ArrowUp, ChevronDown, Eye, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { moveItem, type PolicySection } from '@/lib/storeContent'
 
-const props = defineProps<{ title: string; hint: string; faq: boolean }>()
+const props = defineProps<{ title: string; hint: string; faq: boolean; example: PolicySection[] }>()
 const items = defineModel<PolicySection[]>({ required: true })
 const date = defineModel<string>('date')
 const root = ref<HTMLElement>()
 const preview = ref(false)
 const opened = ref(0)
 const removing = ref(-1)
+const confirmExample = ref(false)
+
+function loadExample() {
+    items.value = props.example.map(row => ({ ...row }))
+    message.value = ''
+    confirmExample.value = false
+    opened.value = 0
+    removing.value = -1
+    preview.value = true
+}
 const message = ref('')
 const limit = computed(() => props.faq ? 50 : 30)
 const titleLimit = computed(() => props.faq ? 300 : 200)
@@ -46,6 +56,7 @@ async function remove(index: number) {
 
 function validate() {
     message.value = ''
+    confirmExample.value = false
     if (items.value.length > limit.value) message.value = `Maksimal ${limit.value} ${unit.value}.`
     for (const [i, { title, content }] of items.value.entries()) {
         if ((props.faq && !title.trim()) || title.length > titleLimit.value) {
@@ -75,7 +86,7 @@ defineExpose({ validate })
                 <h2 class="text-base font-bold">{{ preview ? 'Pratinjau konten' : 'Isi halaman' }}</h2>
                 <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{{ hint }}</p>
             </div>
-            <button type="button" class="action" :aria-pressed="preview" @click="preview = !preview; removing = -1">
+            <button type="button" class="action" :aria-pressed="preview" @click="preview = !preview; removing = -1; confirmExample = false">
                 <component :is="preview ? Pencil : Eye" aria-hidden="true" />
                 {{ preview ? 'Lanjutkan edit' : 'Pratinjau' }}
             </button>
@@ -83,6 +94,17 @@ defineExpose({ validate })
                 Berlaku sejak <span class="font-normal">(opsional)</span>
                 <span class="mt-2 block max-w-xs"><input v-model="date" type="date" /></span>
             </label>
+            <div v-if="!preview && example.length" class="w-full text-sm">
+                <button v-if="!confirmExample" type="button" class="min-h-11 font-semibold underline underline-offset-4"
+                    @click="confirmExample = true">Gunakan contoh</button>
+                <div v-else class="space-y-3 rounded-xl bg-amber-50 p-4 text-amber-950 dark:bg-surface-900 dark:text-primary-100">
+                    <p>Ganti isi draf ini dengan contoh? Periksa dan sesuaikan contoh dengan kebijakan toko sebelum menyimpan.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="action" @click="confirmExample = false">Batal</button>
+                        <button type="button" class="action" @click="loadExample">Muat ke draf</button>
+                    </div>
+                </div>
+            </div>
             <p v-if="preview && date" class="w-full text-sm">Berlaku sejak {{ date }}</p>
         </div>
         <p v-if="message" role="alert" :class="{ 'sr-only': !preview && opened >= 0 }" class="rounded-xl bg-red-50 p-4 text-sm font-medium text-red-900">{{ message }}</p>
@@ -150,6 +172,6 @@ defineExpose({ validate })
 .danger { color: #b91c1c; }
 svg { width: 1.125rem; height: 1.125rem; flex: none; }
 button:focus-visible, summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.dark .card { background: #1c2330; border-color: #475569; }
+.dark .card { background: #2b2a26; border-color: rgb(255 255 255 / 16%); }
 .dark .danger { color: #fca5a5; }
 </style>

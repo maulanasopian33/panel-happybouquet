@@ -75,6 +75,13 @@ const baseline = ref<Record<string, string>>({})
 const snapshot = (id: string) => JSON.stringify([drafts.value[id], dates.value[id] || ''])
 const dirty = (id: string) => !!baseline.value[id] && baseline.value[id] !== snapshot(id)
 const ready = ref(false)
+const example = computed(() => {
+    const page = activeHelp.value
+    if (!page) return []
+    if (page.id === 'faq') return parseFaqItems().map(({ q, a }) => ({ title: q, content: a }))
+    if (page.id === 'privacy') return parsePrivacySections()
+    return parsePolicySections(settings.value.policy_templates?.[page.field])
+})
 
 function helpPayload(page: HelpPage): Partial<StoreSettings> {
     const rows = drafts.value[page.id]!
@@ -349,7 +356,7 @@ const handleSave = async () => {
                 </select>
             </label>
             <div v-for="group in groups" :key="group.title" class="hidden py-2 first:pt-0 xl:block">
-                <p class="mb-1 px-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ group.title }}</p>
+                <p class="mb-1 px-3 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">{{ group.title }}</p>
                 <button v-for="tab in group.tabs" :key="tab.id" type="button" :aria-pressed="activeTab === tab.id"
                     class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold focus-visible:outline-offset-2"
                     :class="activeTab === tab.id ? 'bg-primary-950 text-primary-100 dark:bg-primary-300 dark:text-primary-950' : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'"
@@ -366,7 +373,7 @@ const handleSave = async () => {
         <div class="settings-savebar sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft dark:border-white/10 dark:bg-surface-900">
             <div class="min-w-0">
                 <p class="text-base font-bold text-slate-900 dark:text-slate-100">{{ activeTabInfo.title }}</p>
-                <p class="text-xs text-slate-600 dark:text-slate-400" role="status" aria-live="polite">
+                <p class="text-xs text-slate-600 dark:text-slate-300" role="status" aria-live="polite">
                     {{ saving ? 'Sedang menyimpan perubahan…' : dirty(activeTab) ? 'Draf belum disimpan. Hanya halaman ini yang akan diperbarui.' : saved ? 'Perubahan berhasil disimpan.' : 'Simpan setelah selesai mengubah kategori ini.' }}
                 </p>
             </div>
@@ -374,7 +381,7 @@ const handleSave = async () => {
                 type="button"
                 @click="handleSave"
                 :disabled="saving || !ready"
-                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-950 px-5 py-2.5 text-sm font-bold text-primary-100 shadow-soft transition-colors hover:bg-primary-800 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-950 px-5 py-2.5 text-sm font-bold text-primary-100 shadow-soft transition-colors hover:bg-primary-800 dark:bg-primary-300 dark:text-primary-950 dark:hover:bg-primary-200 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
                 <Save class="h-4 w-4" aria-hidden="true" />
                 <span>{{ saving ? 'Menyimpan…' : 'Simpan perubahan' }}</span>
@@ -712,7 +719,7 @@ const handleSave = async () => {
 
             <HelpPageEditor v-if="activeHelp" ref="editor" :key="activeHelp.id"
                 v-model="drafts[activeHelp.id]!" v-model:date="dates[activeHelp.id]"
-                :faq="activeHelp.id === 'faq'" :hint="activeHelp.hint" :title="activeHelp.title" />
+                :faq="activeHelp.id === 'faq'" :example="example" :hint="activeHelp.hint" :title="activeHelp.title" />
 
             <!-- ==================== TAB: TENTANG KAMI ==================== -->
             <div v-if="activeTab === 'about'" class="space-y-6">

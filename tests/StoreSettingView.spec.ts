@@ -12,6 +12,7 @@ vi.mock('../src/composables/useSetting', async () => {
         page_shipping_content: 'Informasi pengiriman.',
         page_returns_content: 'Informasi pengembalian.',
         page_terms_content: 'Informasi ketentuan.',
+        policy_templates: { page_terms_content: '[{"title":"Contoh","content":"Isi contoh."}]' },
         page_privacy_content: '[]',
         policy_dates: JSON.stringify({
           shipping: '2027-01-01',
@@ -113,6 +114,25 @@ describe('StoreSettingView', () => {
     expect(wrapper.find('input[type=date]').exists()).toBe(false)
     await save()
     expect(Object.keys(mocks.saveSettings.mock.calls.at(-1)?.[0])).toEqual(['store_faqs'])
+  })
+
+  it('memuat contoh hanya ke draf setelah konfirmasi dan mempertahankan tanggal', async () => {
+    const wrapper = mount(StoreSettingView)
+    await flushPromises()
+    const click = (label: string) => wrapper.findAll('button').find(b => b.text().trim() === label)!.trigger('click')
+    await wrapper.get('nav select').setValue('terms')
+    await click('Gunakan contoh')
+    await click('Batal')
+    expect(wrapper.get('textarea').element.value).toBe('Informasi ketentuan.')
+    await click('Gunakan contoh')
+    await click('Muat ke draf')
+    expect(wrapper.get('details').text()).toContain('Isi contoh.')
+    expect(mocks.saveSettings).not.toHaveBeenCalled()
+    await click('Simpan perubahan')
+    expect(mocks.saveSettings).toHaveBeenLastCalledWith({
+      page_terms_content: '[{"title":"Contoh","content":"Isi contoh."}]',
+      policy_dates: '{"terms":"2027-01-03"}',
+    })
   })
 
   it('memeriksa, mengurutkan, meninjau dan menghapus bagian ketentuan', async () => {
