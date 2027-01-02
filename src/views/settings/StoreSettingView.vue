@@ -25,6 +25,7 @@ const { settings, loading, saving, error, fetchSettings, saveSettings } = useSet
 const activeTab = ref<'store' | 'shipping' | 'home' | 'cms' | 'seo'>('store');
 const form = ref<Partial<StoreSettings>>({});
 const saved = ref(false);
+const merchant=ref<{shipping?:{region:string;cost:number;days:number};returns?:{days:number}}>({})
 const profile = ref<any>({days:[], schedule:[]})
 const policyDates = ref<Record<string,string>>({})
 const policies = [
@@ -68,6 +69,7 @@ onMounted(async () => {
     await fetchSettings();
     form.value = { seo_training:'allow',seo_robots_directive:'index, follow', ...settings.value };
     policyDates.value = safeParse(settings.value.policy_dates,{})
+    merchant.value=safeParse(settings.value.seo_merchant,{})
     Object.assign(profile.value, safeParse(settings.value.seo_profile, {}))
     areas.value = (profile.value.areas || []).join(', ')
     const delivery = safeParse<any>(settings.value.delivery_rules, {})
@@ -136,6 +138,7 @@ const handleSave = async () => {
     saved.value = false;
     try {
         if (activeTab.value === 'seo') {
+          form.value.seo_merchant = JSON.stringify(merchant.value)
           form.value.seo_profile = JSON.stringify({
             ...Object.fromEntries(Object.entries(profile.value).filter(([,value])=>value!=='')),
             areas:areas.value.split(',').map(s=>s.trim()).filter(Boolean),
@@ -690,6 +693,16 @@ const handleSave = async () => {
                       <select v-model="pageKey"><option v-for="(label,key) in pages" :key="key" :value="key">{{ label }}</option></select>
                     </label>
                     <SeoEditor scope="page" :target="pageKey" :fallback="pages[pageKey]" :description="form.seo_meta_description" />
+                    <h2 class="font-bold text-lg">Kebijakan di halaman produk</h2>
+                    <p>Aktifkan hanya jika berlaku untuk seluruh katalog dan sesuai tarif checkout serta halaman retur. Informasi ini juga dibaca mesin pencari.</p>
+                    <label><input type="checkbox" :checked="!!merchant.shipping" @change="merchant.shipping=merchant.shipping?undefined:{region:'',cost:0,days:1}"> Tarif pengiriman tetap</label>
+                    <template v-if="merchant.shipping">
+                      <label>Wilayah tujuan<input v-model.trim="merchant.shipping.region" required maxlength="100"></label>
+                      <label>Ongkos kirim (Rp)<input v-model.number="merchant.shipping.cost" required min="0" type="number"></label>
+                      <label>Lama perjalanan maksimal (hari)<input v-model.number="merchant.shipping.days" type="number" min="1" required></label>
+                    </template>
+                    <label><input type="checkbox" :checked="!!merchant.returns" @change="merchant.returns=merchant.returns?undefined:{days:1}"> Batas waktu retur</label>
+                    <label v-if="merchant.returns">Jumlah hari sejak diterima<input v-model.number="merchant.returns.days" type="number" min="1" required></label>
                     <h2 class="font-bold text-lg">Pengaturan global dan crawler</h2>
                     <label>Pola judul <input v-model="form.seo_title_pattern" placeholder="{title} — {brand}" /></label>
                     <label>Kata kunci <input v-model="form.seo_meta_keywords" /></label>

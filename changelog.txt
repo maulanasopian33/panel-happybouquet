@@ -1,6 +1,13 @@
 LATEST UPDATES - 2 January 2027
 =================================
 
+44. Tarif pengiriman dan batas retur opsional di pengaturan SEO. Tampilkan hanya kebijakan yang berlaku untuk seluruh katalog.
+
+Timestamp: 2027-01-02 08:32:19 WIB
+
+LATEST UPDATES - 2 January 2027
+=================================
+
 43. Satukan tambah dan edit, simpan hanya perubahan, validasi dengan fokus, sediakan pratinjau harga dan SEO, pilihan foto, moderasi serta pencarian dan paginasi server.
 
 Timestamp: 2027-01-02 08:31:52 WIB
