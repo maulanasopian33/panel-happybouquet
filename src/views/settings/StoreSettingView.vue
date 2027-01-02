@@ -143,8 +143,30 @@ const methods = ref<any[]>([])
 const slots = ['Pagi (09.00–12.00)', 'Siang (13.00–16.00)', 'Sore (17.00–20.00)']
 const rules = ref({ capacity:[0,0,0], disabled:[] as string[], cutoff:'' })
 const holidays = ref('')
+const bankWarning = computed(() => {
+    const active = bankList.value.filter(bank => bank.is_active !== false)
+    if (active.some(bank => !bank.bank_name?.trim() || !bank.account_holder?.trim() ||
+        !/^\d{5,34}$/.test(String(bank.account_number || '').replace(/[ .-]/g, '')))) {
+        return 'Lengkapi bank, nama pemilik, dan nomor rekening 5–34 digit atau nonaktifkan rekening tersebut.'
+    }
+    if (!active.length && methods.value.some(method => method.is_active !== false && method.kind === 'transfer')) {
+        return 'Transfer belum dapat dipakai pembeli. Tambahkan rekening aktif atau nonaktifkan metode transfer.'
+    }
+    return ''
+})
+function inferPaymentKind(method: any): 'transfer' | 'cod' | 'manual' {
+    if (method.kind === 'transfer' || method.kind === 'cod' || method.kind === 'manual') return method.kind
+    const label = [method.id, method.name].join(' ').replace(/[_-]/g, ' ')
+    if (/\bcod\b|bayar di tempat/i.test(label)) return 'cod'
+    if (/transfer|\bbank\b/i.test(label)) return 'transfer'
+    return 'manual'
+}
+function changePaymentKind(method: any) {
+    if (method.kind === 'cod') method.rate = 0
+    else if (method.rate === 0) method.rate = 1
+}
 function addMethod() {
-  methods.value.push({id:crypto.randomUUID(), name:'', rate:1, is_active:true})
+  methods.value.push({id:crypto.randomUUID(), name:'', kind:'manual', rate:1, is_active:true})
 }
 onMounted(async () => {
     await fetchSettings();
@@ -157,9 +179,15 @@ onMounted(async () => {
     const delivery = safeParse<any>(settings.value.delivery_rules, {})
     Object.assign(rules.value, delivery)
     holidays.value = (delivery.holidays || []).join(', ')
-    methods.value = safeParse<any[]>(settings.value.payment_methods_config, [{id:'full_payment',name:'Pembayaran penuh',rate:1,is_active:true}])
+    methods.value = safeParse<any[]>(settings.value.payment_methods_config, [])
+      .map((method: any) => ({ ...method, kind: inferPaymentKind(method), rate: Number(method.rate) }))
     shippingList.value = safeParse(settings.value.shipping_options, [])
-    bankList.value = safeParse(settings.value.store_bank_accounts, [])
+    bankList.value = safeParse<any[]>(settings.value.store_bank_accounts, [])
+      .map((bank: any) => ({
+        ...bank,
+        account_number: String(bank.account_number ?? ''),
+        is_active: bank.is_active !== false,
+      }))
     testimonialsList.value = safeParse(settings.value.home_testimonials, [])
     trustStatsList.value = safeParse(settings.value.home_trust_stats, [])
     for (const page of helpPages) {
@@ -183,7 +211,7 @@ const removeShipping = (index: number) => {
 };
 
 const addBank = () => {
-    bankList.value.push({ bank_name: 'BCA', account_number: '', account_holder: '', is_active: true });
+    bankList.value.push({ bank_name: '', account_number: '', account_holder: '', is_active: true });
 };
 const removeBank = (index: number) => {
     bankList.value.splice(index, 1);
@@ -251,6 +279,10 @@ const handleSave = async () => {
         const page = activeHelp.value
         const selected = activeTab.value
         if (!ready.value || saving.value) return
+        if (selected === 'checkout' && bankWarning.value) {
+            document.getElementById('rekening-pembayaran')?.focus()
+            return
+        }
         if (page && !editor.value?.validate()) return
         const submitted = snapshot(selected)
         if (activeTab.value === 'about') {
@@ -455,11 +487,20 @@ const handleSave = async () => {
                     <h2 class="text-lg font-bold">Metode pembayaran</h2>
                     <div v-for="(method,i) in methods" :key="method.id" class="flex flex-wrap gap-3 items-center">
                         <label>Nama <input class="border p-2 rounded-lg" v-model="method.name" /></label>
-                        <label>Bagian awal (1 = 100%) <input type="number" min="0.0001" max="1" step="0.0001" class="border p-2 rounded-lg" v-model.number="method.rate" /></label>
-                        <label><input type="checkbox" v-model="method.is_active" /> Aktif</label>
-                        <button @click="methods.splice(i,1)">Hapus</button>
+                        <label>Jenis
+                          <select v-model="method.kind" :aria-label="`Jenis metode pembayaran ${i + 1}`" class="border p-2 rounded-lg" @change="changePaymentKind(method)">
+                            <option value="transfer">Transfer</option>
+                            <option value="cod">Bayar di tempat (COD)</option>
+                            <option value="manual">Konfirmasi manual</option>
+                          </select>
+                        </label>
+                        <label>Bagian awal (1 = 100%)
+                          <input type="number" :aria-label="`Bagian awal metode pembayaran ${i + 1}`" :min="method.kind === 'cod' ? 0 : 0.0001" max="1" step="0.0001" class="border p-2 rounded-lg" v-model.number="method.rate" />
+                        </label>
+                        <label><input type="checkbox" :aria-label="`Aktifkan metode pembayaran ${i + 1}`" v-model="method.is_active" /> Aktif</label>
+                        <button type="button" @click="methods.splice(i,1)">Hapus</button>
                     </div>
-                    <button class="text-rose-700 font-bold" @click="addMethod">+ Tambah metode</button>
+                    <button type="button" class="text-rose-700 font-bold" @click="addMethod">+ Tambah metode</button>
                 </section>
                 <!-- Opsi Pengiriman Checkout -->
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-6">
@@ -542,6 +583,7 @@ const handleSave = async () => {
                 </div>
 
                 <!-- Rekening Bank & Pembayaran -->
+                <p v-if="bankWarning" id="rekening-pembayaran" role="alert" tabindex="-1" class="scroll-mt-32 rounded-xl p-4 bg-amber-50 text-amber-950">{{ bankWarning }}</p>
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-6">
                     <div class="flex items-center justify-between border-b border-gray-100 pb-4">
                         <div>
@@ -549,9 +591,10 @@ const handleSave = async () => {
                                 <CreditCard class="w-5 h-5 text-rose-600" />
                                 Rekening Bank &amp; Metode Pembayaran
                             </h2>
-                            <p class="text-xs text-gray-500 mt-0.5">Daftar rekening tujuan transfer yang tampil pada footer dan petunjuk pembayaran.</p>
+                            <p class="text-xs text-gray-500 mt-0.5">Rekening aktif ditawarkan saat checkout transfer. Nomor rekening hanya ditampilkan pada penawaran dan pelacakan pesanan.</p>
                         </div>
                         <button
+                            type="button"
                             @click="addBank"
                             class="px-3.5 py-1.5 rounded-xl bg-gray-100 hover:bg-rose-50 hover:text-rose-600 text-gray-700 text-xs font-bold transition-all flex items-center gap-1.5"
                         >
@@ -581,6 +624,8 @@ const handleSave = async () => {
                                     v-model="bank.account_number"
                                     type="text"
                                     placeholder="8831234567"
+                                    inputmode="numeric"
+                                    autocomplete="off"
                                     class="w-full px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs outline-none focus:border-rose-500 font-mono"
                                 />
                             </div>
@@ -593,7 +638,12 @@ const handleSave = async () => {
                                     class="w-full px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs outline-none focus:border-rose-500"
                                 />
                             </div>
+                            <label class="flex items-center gap-2 text-xs font-semibold text-gray-700">
+                                <input v-model="bank.is_active" :aria-label="`Aktifkan rekening ${idx + 1}`" type="checkbox" />
+                                Aktif untuk pembayaran
+                            </label>
                             <button
+                                type="button"
                                 @click="removeBank(idx)"
                                 class="text-gray-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 self-end sm:self-center transition-colors"
                             >

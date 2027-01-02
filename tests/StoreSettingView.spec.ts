@@ -9,6 +9,8 @@ vi.mock('../src/composables/useSetting', async () => {
   return {
     useSetting: () => ({
       settings: ref({
+        payment_methods_config: JSON.stringify([{ id: 'metode-1', name: 'Metode uji', rate: 1 }]),
+        store_bank_accounts: JSON.stringify([{ bank_name: 'BCA', account_number: '0012345678', account_holder: 'Toko' }]),
         page_shipping_content: 'Informasi pengiriman.',
         page_returns_content: 'Informasi pengembalian.',
         page_terms_content: 'Informasi ketentuan.',
@@ -84,6 +86,24 @@ describe('StoreSettingView', () => {
       story_p1: expect.any(String),
       cta_target: '/products',
     })
+  })
+
+  it('menyimpan jenis COD dan rekening nonaktif tanpa menghilangkan nol awal', async () => {
+    const wrapper = mount(StoreSettingView)
+    await flushPromises()
+    await wrapper.get('nav select').setValue('checkout')
+    await wrapper.get('[aria-label="Jenis metode pembayaran 1"]').setValue('cod')
+    await wrapper.get('[aria-label="Aktifkan rekening 1"]').setValue(false)
+    await wrapper.get('.settings-savebar button').trigger('click')
+    await flushPromises()
+
+    const payload = mocks.saveSettings.mock.calls.at(-1)?.[0]
+    expect(JSON.parse(payload.payment_methods_config)).toMatchObject([
+      { id: 'metode-1', kind: 'cod', rate: 0 },
+    ])
+    expect(JSON.parse(payload.store_bank_accounts)).toMatchObject([
+      { bank_name: 'BCA', account_number: '0012345678', account_holder: 'Toko', is_active: false },
+    ])
   })
 
   it('memisahkan draf, konten dan tanggal saat berpindah halaman', async () => {
