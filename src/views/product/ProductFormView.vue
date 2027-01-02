@@ -113,6 +113,11 @@ function move(i:number,to:number){
   const [photo]=form.value.photos.splice(i,1)
   if(photo)form.value.photos.splice(to,0,photo)
 }
+function needsWhatsApp(id: number) {
+  const channel = channels.value.find(c => c.id === id)
+  const number = (settings.value.whatsapp_number || '').replace(/\D/g, '').replace(/^0/, '62')
+  return channel?.is_active && /^(whatsapp|wa)$/i.test(channel.name.trim()) && !/^[1-9]\d{7,14}$/.test(number)
+}
 function toggle(id:number){
   const entries=form.value.channelEntries
   const i=entries.findIndex(c=>c.channel_id===id)
@@ -244,12 +249,14 @@ async function remove(){
           <details>
             <summary>Kanal penjualan <small>{{ form.channelEntries.length }} dipilih · Tautan toko dan Google Business</small></summary>
             <div class="stack">
+              <p class="hint">Pilih kanal untuk produk ini. Hanya kanal aktif yang muncul di toko. Tautan produk diprioritaskan. Jika kosong, toko menggunakan kontak atau tautan platform dari profil toko.</p>
               <label v-for="c in channels" :key="c.id" class="check">
-                <input type="checkbox" :checked="form.channelEntries.some(e=>e.channel_id===c.id)" @change="toggle(c.id)">{{ c.name }}
+                <input type="checkbox" :checked="form.channelEntries.some(e=>e.channel_id===c.id)" @change="toggle(c.id)">{{ c.name }}{{ c.is_active ? '' : ' (nonaktif)' }}
               </label>
               <p v-if="!channels.length" class="hint">Kanal belum tersedia.</p>
               <label v-for="e in form.channelEntries" :key="e.channel_id">Tautan toko {{ channels.find(c=>c.id===e.channel_id)?.name || e.channel_id }} (opsional)
                 <input v-model.trim="e.store_url" :name="'channelEntries.'+form.channelEntries.indexOf(e)+'.store_url'" type="url" pattern="https://.+" placeholder="https://">
+                <span v-if="!e.store_url && needsWhatsApp(e.channel_id)" class="hint" role="status">Nomor WhatsApp di Profil toko belum valid. Isi tautan produk atau perbarui nomor agar pembeli bisa langsung menghubungi toko.</span>
               </label>
               <p v-if="product?.gbp_posted">Pernah dikirim ke Google Business.</p>
               <template v-if="locations.length">

@@ -15,6 +15,9 @@ function move(list:unknown[],i:number) {
   <details>
     <summary>Ukuran, warna dan pelengkap <small>{{ variants.sizes.length }} ukuran · {{ variants.wrappings.length }} warna · {{ variants.addons.length }} tambahan</small></summary>
     <div class="stack">
+      <p v-if="!variants.sizes.length && !variants.wrappings.length && !variants.addons.some(a => a.active !== false)" class="hint">
+        Produk ini dijual tanpa pilihan tambahan. Tambahkan ukuran, pembungkus, atau pelengkap aktif agar pembeli dapat memilihnya di halaman produk.
+      </p>
       <label>Jenis pilihan untuk pembeli
         <select v-model="variants.kind">
           <option value="">Otomatis dari kategori</option><option value="flower">Bunga · ukuran dan tangkai</option>
