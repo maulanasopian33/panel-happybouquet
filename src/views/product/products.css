@@ -1,0 +1,49 @@
+.product-editor {
+  --paper:#fff; --line:#d8d8d6; --muted:#525866; --accent:#805d12; --soft:#faf8f2; --danger:#a32020;
+  width:100%;max-width:1280px;margin:auto;color:#202126;line-height:1.55;overflow-wrap:anywhere;
+}
+.dark .product-editor {--paper:#202126;--line:#555861;--muted:#c2c6ce;--accent:#f5d67f;--soft:#27272c;--danger:#ffb4b4;color:#faf8f4;color-scheme:dark}
+.product-editor :where(*,fieldset){min-width:0}
+.product-editor.stack,.product-editor .stack {display:grid;gap:16px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.product-editor .product-grid,.product-editor .fields {display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr)}
+.product-editor .line {display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.product-editor .grow {flex:1 1 170px}
+.product-editor h1 {font-size:clamp(1.4rem,3vw,2rem);font-weight:700;letter-spacing:-.025em}
+.product-editor h2 {font-size:1.15rem;font-weight:700}
+.product-editor .sheet,.product-editor details {border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,24px);background:var(--paper);box-shadow:0 3px 10px #18181804}
+.product-editor details {padding-block:8px}
+.product-editor summary {cursor:pointer;padding:12px 0;font-weight:700;font-size:1.04rem}
+.product-editor summary::marker {color:var(--accent)}
+.product-editor details[open]>summary{margin-bottom:16px;border-bottom:1px solid var(--line)}
+.product-editor details[open]{padding-bottom:20px}
+.product-editor .caption {color:var(--accent);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;font-weight:750}
+.product-editor .hint,.product-editor small {display:block;font-weight:400;font-size:.89rem;color:var(--muted)}
+.product-editor summary small {margin:4px 0 0 20px}
+.product-editor .notice,.product-editor .group-box {background:var(--soft);padding:14px;border-radius:12px}
+.product-editor .notice {font-size:.9rem;border-left:3px solid #bf9626}
+.product-editor label {display:grid;gap:6px;font-weight:600;font-size:.91rem;align-content:start}
+.product-editor label.check {display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.product-editor :is(input:not([type=checkbox]):not([type=file]),textarea,select,output) {
+  padding:10px 12px;border:1px solid #909399;background:var(--paper);border-radius:10px;color:inherit;
+  width:100%;font-size:1rem;min-height:46px;line-height:1.45;font-weight:400
+}
+.product-editor input[type=checkbox]{accent-color:var(--accent);width:21px;height:21px;flex-shrink:0}
+.product-editor input::placeholder,.product-editor textarea::placeholder {color:var(--muted);opacity:1}
+.product-editor .action,.product-editor .remove {display:inline-flex;align-items:center;justify-content:center;
+ min-height:44px;min-width:44px;padding:9px 14px;border:1px solid var(--line);border-radius:11px;cursor:pointer;
+ font-size:.9rem;font-weight:650;gap:8px;background:var(--paper);color:inherit;max-width:100%}
+.product-editor .action:hover,.product-editor .remove:hover {border-color:var(--accent)}
+.product-editor .primary,.product-editor .action[aria-pressed=true]{background:#191919;border-color:#bf9626;color:#ffebad}
+.product-editor button:disabled {opacity:.58;cursor:default}
+.product-editor :focus-visible,.product-editor .file:focus-within {outline:3px solid #b37d13;outline-offset:3px}
+.product-editor [role=alert],.product-editor .remove {color:var(--danger)}
+.product-editor [aria-invalid=true] {outline:2px solid var(--danger)}
+.product-editor .thumb {width:80px;aspect-ratio:4/5;object-fit:cover;border-radius:12px}
+@media(min-width:680px){.product-editor .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1240px){.product-editor .product-grid{grid-template-columns:minmax(0,1fr) 300px}.product-editor .publish{position:sticky;top:16px}}
+.product-editor input[type=color] {min-width:56px}
+.product-editor label.check {min-width:44px}
+.product-editor [id$="-section"] {scroll-margin-block:20px}
+.product-editor .file {position:relative}
+.product-editor .file input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;clip:auto}
+.product-editor .group-box .grow {min-width:min(185px,100%)}

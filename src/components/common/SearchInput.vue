@@ -29,13 +29,13 @@ const clear = () => {
       :value="modelValue"
       @input="handleInput"
       :placeholder="placeholder || 'Cari...'"
-      class="input pl-12 pr-12"
+      aria-label="Cari" class="input !pl-12 !pr-12"
     />
     <button
       v-if="modelValue"
       @click="clear"
       class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-      aria-label="Clear search"
+      type="button" aria-label="Hapus pencarian"
     >
       <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />

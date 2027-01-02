@@ -13,6 +13,11 @@ export interface Product {
     id: string | number;
     name: string;
     slug?: string;
+    sku?:string;
+    revision?:number;
+    image_alts?:Record<string,string>;
+    seo?:Partial<import('@/lib/productEditor').ProductSeo>;
+    warning?:string;
     description: string;
     images?: string[];
     photo_url?: string;

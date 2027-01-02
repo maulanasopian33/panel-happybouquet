@@ -34,7 +34,7 @@ const router = createRouter({
         {
           path: '/products/:slug',
           name: 'product-detail',
-          component: () => import('../views/product/ProductDetailView.vue'),
+          component: () => import('../views/product/ProductFormView.vue'),
         },
         {
           path: '/categories',
@@ -324,4 +324,3 @@ const router = createRouter({
 setupRouteGuards(router)
 
 export default router
-

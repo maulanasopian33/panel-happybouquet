@@ -15,6 +15,7 @@ export interface StoreSettings {
   // SEO & Webmaster Settings (CR-0006)
   seo_title_pattern?: string;
   seo_profile?: string;
+  seo_merchant?: string;
   seo_training?: string;
   seo_meta_title?: string;
   seo_meta_description?: string;

@@ -131,7 +131,7 @@
       <div class="pointer-events-none absolute inset-0 -z-10 bg-[#faf8f4] dark:bg-surface-900"></div>
       
       <!-- Header -->
-      <header class="glass sticky top-0 z-10 flex h-16 items-center justify-between border-x-0 border-t-0 bg-[#181818] px-3 text-[#faf8f4] transition-colors duration-200 dark:bg-surface-900 sm:h-[72px] sm:px-5 lg:px-8">
+      <header class="sticky top-0 z-10 flex h-16 items-center justify-between border-x-0 border-t-0 bg-[#181818] px-3 text-[#faf8f4] transition-colors duration-200 dark:bg-surface-900 sm:h-[72px] sm:px-5 lg:px-8">
         <div class="flex min-w-0 items-center">
             <button
               type="button"
@@ -145,8 +145,8 @@
             
             <!-- Breadcrumbs or Title -->
             <div class="flex min-w-0 flex-col">
-                <p class="hidden text-xs font-bold uppercase tracking-widest text-slate-500 sm:block sm:mb-0.5">HappyBouquet Admin</p>
-                <h1 class="truncate text-lg font-bold leading-tight tracking-tight text-[#faf8f4] font-heading sm:text-xl lg:text-[#181818] dark:lg:text-[#faf8f4]">
+                <p class="hidden text-xs font-bold uppercase tracking-widest text-[#f6e291] sm:block sm:mb-0.5">HappyBouquet Admin</p>
+                <h1 class="truncate text-lg font-bold leading-tight tracking-tight text-[#faf8f4] font-heading sm:text-xl">
                     {{ currentRouteName }}
                 </h1>
             </div>
@@ -157,7 +157,7 @@
              <button 
                @click="toggleDark"
                type="button"
-               class="group relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl text-[#f6e291] transition-colors duration-200 hover:bg-white/[0.08] focus-visible:outline-offset-2 lg:text-slate-600 lg:hover:bg-slate-100 dark:lg:text-slate-300 dark:lg:hover:bg-white/[0.06]"
+               class="group relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl text-[#f6e291] transition-colors duration-200 hover:bg-white/[0.08] focus-visible:outline-offset-2"
                :aria-label="isDark ? 'Aktifkan tampilan terang' : 'Aktifkan tampilan gelap'"
              >
                <transition name="mode-switch" mode="out-in">
@@ -168,7 +168,7 @@
              <button
                @click="resetUnread"
                type="button"
-               class="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl text-[#f6e291] transition-colors duration-200 hover:bg-white/[0.08] focus-visible:outline-offset-2 lg:text-slate-600 lg:hover:bg-slate-100 dark:lg:text-slate-300 dark:lg:hover:bg-white/[0.06]"
+               class="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-xl text-[#f6e291] transition-colors duration-200 hover:bg-white/[0.08] focus-visible:outline-offset-2"
                aria-label="Notifikasi"
              >
                 <Bell class="h-5 w-5" aria-hidden="true" />
