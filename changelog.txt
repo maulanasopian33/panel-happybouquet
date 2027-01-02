@@ -1,6 +1,13 @@
 LATEST UPDATES - 2 January 2027
 =================================
 
+45. Panduan admin untuk draf, publikasi, pengaturan harga pilihan, pemulihan konflik dan pengisian SEO tanpa kode.
+
+Timestamp: 2027-01-02 08:39:13 WIB
+
+LATEST UPDATES - 2 January 2027
+=================================
+
 44. Tarif pengiriman dan batas retur opsional di pengaturan SEO. Tampilkan hanya kebijakan yang berlaku untuk seluruh katalog.
 
 Timestamp: 2027-01-02 08:32:19 WIB
