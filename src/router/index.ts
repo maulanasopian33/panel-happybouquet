@@ -180,6 +180,12 @@ const router = createRouter({
           meta: { requiresAdmin: true }
         },
         {
+          path: '/status-toko',
+          name: 'site-status',
+          component: () => import('../views/settings/SiteStatusView.vue'),
+          meta: { requiresAdmin: true, siteAdmin: true }
+        },
+        {
           path: '/settings',
           name: 'store-settings',
           component: () => import('../views/settings/StoreSettingView.vue'),

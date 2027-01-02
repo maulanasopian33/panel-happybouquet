@@ -36,6 +36,10 @@ export function setupRouteGuards(
       }
 
       const role = verifiedUser.role.toLowerCase();
+      if (to.meta.siteAdmin && !['admin', 'super_admin'].includes(role)) {
+        loadingOverlay.hide()
+        return next({ name: 'dashboard' })
+      }
       const allowedRoles = ['admin', 'super_admin', 'super admin', 'staff'];
       if (!allowedRoles.includes(role)) {
         loadingOverlay.hide();

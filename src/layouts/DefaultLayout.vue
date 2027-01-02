@@ -324,6 +324,7 @@ const navItems: NavItem[] = [
     adminOnly: true,
     children: [
         { name: 'Pengaturan Toko', path: '/settings' },
+        { name: 'Status Situs', path: '/status-toko' },
         { name: 'Banner Depan', path: '/banners' },
         { name: 'Platform Order', path: '/channels' },
         { name: 'Staff Admin', path: '/users' },
@@ -376,6 +377,7 @@ const filteredNavItems = computed(() => {
         
         if (item.children) {
             const filteredChildren = item.children.filter(child => {
+                if (child.path === '/status-toko' && !['admin', 'super_admin'].includes(user.value?.role || '')) return false
                 if (child.adminOnly && !isAdminOrStaff.value) return false
                 return true
             })
